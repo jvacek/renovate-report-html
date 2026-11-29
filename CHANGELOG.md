@@ -2,11 +2,14 @@
 
 Notable changes for people using the report. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## 1.1.0 - 29th november 2026
 
 ### Added
 
-- A standalone binary of under 2 MB for Linux (x64, arm64) and macOS (Apple silicon) on each GitHub release, for running without Node. It takes the same options and writes the same page as the npm version. Each one comes with checksums and a signed build provenance attestation you can check with `gh attestation verify`.
+- A standalone static binary of under 2 MB without node requirements
+  - for Linux (x64, arm64) and macOS (Apple silicon) on each GitHub release
+  -  It takes the same options and writes the same page as the npm version.
+  -  Comes with checksums and a signed build provenance attestation you can check with `gh attestation verify`.
 
 ### Changed
 
