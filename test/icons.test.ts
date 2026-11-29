@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ReportData, Repository } from "../src/report/data.ts";
-import { embedIcons, imageType, LARGE_ICON_BYTES, matchIconFiles } from "../src/report/icons.ts";
+import { base64, embedIcons, imageType, LARGE_ICON_BYTES, matchIconFiles } from "../src/report/icons.ts";
 import { groupIcon, hasIconSlot, repoIcon } from "../src/report/platform.ts";
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -59,6 +59,13 @@ describe("matchIconFiles", () => {
 
   it("matches files without an extension", () => {
     expect(matchIconFiles(["g/app"], ["g/app"]).get("g/app")).toBe("g/app");
+  });
+});
+
+describe("base64", () => {
+  it.each([0, 1, 2, 3, 0x8000, 0x8000 * 3 + 7])("matches Buffer for %i bytes", (length) => {
+    const bytes = Uint8Array.from({ length }, (_, i) => (i * 31) % 256);
+    expect(base64(bytes)).toBe(Buffer.from(bytes).toString("base64"));
   });
 });
 

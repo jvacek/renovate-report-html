@@ -21,6 +21,14 @@ export function imageType(bytes: Uint8Array): string | undefined {
   return undefined;
 }
 
+/** `btoa` rather than Node's `Buffer`, which the standalone binary's engine doesn't have. */
+export function base64(bytes: Uint8Array): string {
+  let binary = "";
+  // Chunked: spreading a whole large image into fromCharCode overflows the stack.
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
 /**
  * Pick the icon file for each repository from paths relative to the icons directory, using `/`.
  * The extension is ignored, so `group/app.png` and `group/app.webp` both match `group/app`.
@@ -71,7 +79,7 @@ export async function embedIcons(
     if (bytes.length > LARGE_ICON_BYTES) {
       warnings.push(`${file} is ${Math.round(bytes.length / 1024)} KB. Resizing icons to 64 px keeps the page small.`);
     }
-    icons.set(name, `data:${type};base64,${Buffer.from(bytes).toString("base64")}`);
+    icons.set(name, `data:${type};base64,${base64(bytes)}`);
   }
   const groupIcons: Record<string, string> = {};
   for (const path of groups) {
