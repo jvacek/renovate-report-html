@@ -5,9 +5,9 @@ Renovate `reportType=file` JSON in, one self-contained `index.html` out. Scripts
 ## Rules
 
 - **Report format is experimental upstream.** `src/report/schema.ts` lists only the fields we use, type-checks them strictly, and strips the rest. To use a new field, add it to the schema, then carry it through `data.ts`.
-- **Logic goes in `src/report/`** as pure functions with Vitest tests. Components in `src/viewer/` only render.
+- **Logic goes in `src/report/`** as pure functions with Vitest tests. Components in `src/viewer/` only render. CLI behaviour (options, messages, exit codes) goes in `src/cli/run.ts`; `src/cli.ts` and `rust/` only supply file access through its `Host`.
 - **Fixtures come from public repos only** (regenerate with `scripts/generate-report.sh`). Private reports go in the gitignored `fixtures/private/`. Fixtures are Renovate output as written by that script (it only swaps `$HOME` for `~`): never reformat them.
-- **Template contract:** the CLI string-replaces `__RENOVATE_REPORT_DATA__` and `<title>` in the prebuilt `dist/viewer/index.html`. Pass replacer functions to `.replace` so `$&` in report data stays literal. Biome skips `src/viewer/index.html` because it can't parse the placeholder.
+- **Template contract:** the CLI string-replaces `__RENOVATE_REPORT_DATA__` and `<title>` in the prebuilt `dist/viewer/index.html`, which both bundles import as text, so `vite build` runs before tsdown. Pass replacer functions to `.replace` so `$&` in report data stays literal. Biome skips `src/viewer/index.html` because it can't parse the placeholder.
 - **Gate dev-only code on `__DEV_SERVER__`,** not `import.meta.env.DEV`. `DEV` follows `NODE_ENV`, so a build under Vitest would bundle the fixtures.
 - **Datasources:** add the logo mapping in `src/viewer/datasource-icons.ts` (a Vite virtual module keeps only the path and colour). Registry links go in `src/report/registry.ts`.
 - **Node:** the CLI supports every LTS line from 22 on, and CI runs tests on each. `@types/node` is pinned to the oldest one on purpose.

@@ -4,6 +4,10 @@ Notable changes for people using the report. Versions follow [semantic versionin
 
 ## Unreleased
 
+### Changed
+
+- An unknown option or one missing its value prints a short message and the usage text, instead of a Node error.
+
 ### Fixed
 
 - A link with a broken escape, such as `#/repo/%E0`, shows "Not found" instead of a blank page.

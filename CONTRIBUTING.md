@@ -19,7 +19,7 @@ If people using the report would notice your change, add a line under `## Unrele
 
 ## How it works
 
-The viewer (Preact, in `src/viewer/`) is built once into a single HTML template. The CLI (`src/cli.ts`) validates a report with the zod schema in `src/report/schema.ts`, trims it to what the viewer needs, and pastes it into that template. People using the CLI never run a bundler.
+The viewer (Preact, in `src/viewer/`) is built once into a single HTML template. The CLI validates a report with the zod schema in `src/report/schema.ts`, trims it to what the viewer needs, and pastes it into that template, which is bundled into the CLI. People using the CLI never run a bundler.
 
 Renovate's report format is experimental, so the schema covers only the fields we use and fails loudly when one of them changes. A weekly CI job renders a report from the latest Renovate release to catch changes early.
 
