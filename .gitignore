@@ -10,3 +10,6 @@ fixtures/private/
 
 # OpenChamber browser screenshots
 .openchamber/
+
+# Standalone binary build output
+rust/target/

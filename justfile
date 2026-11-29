@@ -6,6 +6,13 @@ default:
 dev:
     pnpm dev
 
+# Build the standalone binary, run its unit tests, and check it behaves exactly like the Node CLI. Needs Rust.
+check-binary:
+    pnpm build
+    pnpm build:binary
+    cargo test --locked --manifest-path rust/Cargo.toml
+    pnpm check:binary
+
 # Release the version at the top of CHANGELOG.md: bump package.json, tag, and push to trigger the release workflow.
 release:
     #!/usr/bin/env bash

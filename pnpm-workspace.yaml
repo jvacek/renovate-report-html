@@ -1,0 +1,3 @@
+allowBuilds:
+  # Its postinstall script only prints a funding message.
+  core-js: false

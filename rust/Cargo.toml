@@ -1,0 +1,17 @@
+[package]
+name = "renovate-report-html"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "Standalone renovate-report-html: runs the bundled JS CLI in QuickJS"
+license = "MIT"
+
+[dependencies]
+rquickjs = "0.15"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

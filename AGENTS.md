@@ -12,7 +12,7 @@ Renovate `reportType=file` JSON in, one self-contained `index.html` out. Scripts
 - **Datasources:** add the logo mapping in `src/viewer/datasource-icons.ts` (a Vite virtual module keeps only the path and colour). Registry links go in `src/report/registry.ts`.
 - **Node:** the CLI supports every LTS line from 22 on, and CI runs tests on each. `@types/node` is pinned to the oldest one on purpose.
 - **Pages:** the demo renders to `out/demo/`; `site/` is the root (the future project page).
-- **Distribution plan:** npm `bin`, then a `bun --compile` binary. Keep the CLI to Node built-ins plus zod, and locate the template relative to `import.meta.url`.
+- **Distribution:** npm `bin`, plus a standalone binary (`rust/`, QuickJS) for Linux x64/arm64 (musl) and macOS arm64, attached to each GitHub release. Code on the CLI path runs in both Node and QuickJS: no `node:` imports outside `src/cli.ts`, and no `Intl`, `Buffer` or other Node-only globals (`URL` is polyfilled in `src/binary.ts`). Keep runtime dependencies to zod. `scripts/check-binary.mjs` diffs the binary against the Node CLI; when you add an option or a message, add a case there.
 - **CI:** pin actions to commit SHAs and give each job only the permissions it needs.
 - **User-facing copy:** plain wording, no em-dashes.
 - **Changelog:** a change people using the report would notice gets a line under `## Unreleased` in `CHANGELOG.md`, in the same commit. Write what changed for them, not how. Releases take their notes from it (RELEASING.md).
@@ -20,4 +20,4 @@ Renovate `reportType=file` JSON in, one self-contained `index.html` out. Scripts
 
 ## Done means
 
-`prek run --all-files`, `pnpm test` (the smoke test builds the page itself), `pnpm build && pnpm render:fixture`. prek only checks files git knows about, so new files need to be tracked first.
+`prek run --all-files`, `pnpm test` (the smoke test builds the page itself), `pnpm build && pnpm render:fixture`. If you touched the CLI path or `rust/` and have Rust, also `just check-binary`. prek only checks files git knows about, so new files need to be tracked first.

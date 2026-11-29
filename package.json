@@ -52,6 +52,8 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit",
+    "build:binary": "cargo build --release --manifest-path rust/Cargo.toml",
+    "check:binary": "node scripts/check-binary.mjs rust/target/release/renovate-report-html",
     "prepack": "npm run build"
   },
   "dependencies": {
@@ -61,6 +63,7 @@
     "@biomejs/biome": "^2.6.9",
     "@preact/preset-vite": "^2.10.6",
     "@types/node": "^22.20.7",
+    "core-js": "^3.51.0",
     "happy-dom": "^21.0.4",
     "preact": "^11.2.0",
     "simple-icons": "^16.38.1",
