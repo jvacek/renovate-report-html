@@ -32,8 +32,8 @@ jobs:
 
       - uses: j178/prek-action@7b101f8338a08d2bd6fdb3625e4e7692428763a3 # v3.1.1
         env:
-          # Typecheck runs as its own step below.
-          SKIP: typecheck
+          # Typecheck runs as its own step below; binary.yml checks Rust formatting.
+          SKIP: typecheck,rustfmt
 
       - run: pnpm typecheck
       - run: pnpm test
@@ -78,6 +78,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Includes the smoke test, which builds the page and runs the CLI on this Node version.
       - run: pnpm test
+
+  # The standalone binary, built for each platform and checked against the Node CLI.
+  binary:
+    uses: ./.github/workflows/binary.yml
+    permissions:
+      contents: read
 
   deploy-demo:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

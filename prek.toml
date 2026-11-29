@@ -27,6 +27,15 @@ hooks = [
     entry = "node_modules/.bin/biome check --write --no-errors-on-unmatched --files-ignore-unknown=true",
     types_or = ["javascript", "jsx", "ts", "tsx", "json", "css"],
   },
+  # Only runs when Rust files change, so only for people who have cargo.
+  {
+    id = "rustfmt",
+    name = "rustfmt",
+    language = "system",
+    entry = "cargo fmt --manifest-path rust/Cargo.toml",
+    types = ["rust"],
+    pass_filenames = false,
+  },
   {
     id = "typecheck",
     name = "typecheck",

@@ -1,0 +1,89 @@
+# Builds the standalone binary on each platform's own runner and checks it behaves exactly like the
+# Node CLI. Called by ci.yml for every change and by release.yml, which attaches the binaries.
+name: Binary
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  build:
+    name: build (${{ matrix.asset }})
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+            asset: renovate-report-html-linux-x64
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            asset: renovate-report-html-linux-arm64
+          - runner: macos-15
+            target: aarch64-apple-darwin
+            asset: renovate-report-html-darwin-arm64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        # No dependency cache: release.yml runs this too, and a poisoned cache must not reach a release.
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - run: pnpm install --frozen-lockfile
+      # Builds dist/cli.mjs, which the check compares against, and dist/binary/core.iife.js, which cargo embeds.
+      - run: pnpm build
+
+      # The toolchain, targets and components come from rust/rust-toolchain.toml.
+      - working-directory: rust
+        run: rustup toolchain install
+
+      # musl gives a fully static binary that runs on any Linux, Alpine included.
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends musl-tools
+
+      - if: matrix.target == 'x86_64-unknown-linux-musl'
+        working-directory: rust
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+
+      # Unit tests for the Rust side's own logic (paths, directory listing), on each platform.
+      - working-directory: rust
+        run: cargo test --locked
+
+      - working-directory: rust
+        env:
+          TARGET: ${{ matrix.target }}
+          CC_x86_64_unknown_linux_musl: musl-gcc
+          CC_aarch64_unknown_linux_musl: musl-gcc
+        run: cargo build --release --locked --target "$TARGET"
+
+      - env:
+          TARGET: ${{ matrix.target }}
+          ASSET: ${{ matrix.asset }}
+        run: cp "rust/target/$TARGET/release/renovate-report-html" "$ASSET"
+
+      - if: runner.os == 'Linux'
+        env:
+          ASSET: ${{ matrix.asset }}
+        run: file "$ASSET" | tee /dev/stderr | grep -q 'statically linked'
+
+      - env:
+          ASSET: ${{ matrix.asset }}
+        run: node scripts/check-binary.mjs "$ASSET"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.asset }}
+          path: ${{ matrix.asset }}
+          if-no-files-found: error
