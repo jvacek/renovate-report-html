@@ -155,13 +155,12 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           binaries=(renovate-report-html-linux-x64 renovate-report-html-linux-arm64 renovate-report-html-darwin-arm64)
-          assets=(renovate-report-html-*.tgz "${binaries[@]}" SHA256SUMS)
-          sha256sum "${binaries[@]}" > SHA256SUMS
+          assets=(renovate-report-html-*.tgz "${binaries[@]}")
           # Fails if any asset is missing.
           ls -l "${assets[@]}"
           if [ "$EVENT" = push ]; then
             gh release create "$TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --verify-tag --notes-file release-notes.md
           else
             echo "Dry run: would create a release for $TAG with the assets above and these notes:"
-            cat release-notes.md SHA256SUMS
+            cat release-notes.md
           fi

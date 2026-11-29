@@ -2,6 +2,12 @@
 
 Notable changes for people using the report. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+### Removed
+
+- Releases no longer include a `SHA256SUMS` file. GitHub shows the SHA-256 digest of each file on the release page, and `gh attestation verify` checks a binary's signed build provenance.
+
 ## 1.1.0 - 2026-11-29
 
 ### Added
