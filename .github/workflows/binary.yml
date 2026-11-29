@@ -76,7 +76,8 @@ jobs:
       - if: runner.os == 'Linux'
         env:
           ASSET: ${{ matrix.asset }}
-        run: file "$ASSET" | tee /dev/stderr | grep -q 'statically linked'
+        # x86_64 musl builds come out as static PIE, which `file` words differently.
+        run: file "$ASSET" | tee /dev/stderr | grep -Eq 'statically linked|static-pie linked'
 
       - env:
           ASSET: ${{ matrix.asset }}
