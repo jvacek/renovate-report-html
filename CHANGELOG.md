@@ -8,6 +8,7 @@ Notable changes for people using the report. Versions follow [semantic versionin
 
 - A link with a broken escape, such as `#/repo/%E0`, shows "Not found" instead of a blank page.
 - Source, homepage and changelog buttons only link to http and https addresses, so a package's metadata can't put a script link on the page.
+- Fast typing in the package search no longer stops it working in Safari.
 
 ## 1.0.1 - 2026-11-28
 

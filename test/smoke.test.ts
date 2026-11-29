@@ -41,6 +41,7 @@ async function boot(hash: string) {
   await page.waitUntilComplete();
   return {
     document: page.mainFrame.document,
+    window: page.mainFrame.window,
     console: page.virtualConsolePrinter,
     waitUntilComplete: () => page.waitUntilComplete(),
     close: () => browser.close(),
@@ -103,6 +104,23 @@ describe("rendered page", () => {
   it("renders a repository from a deep link", async () => {
     const page = await boot(`#/repo/${encodeURIComponent("pallets/flask")}`);
     expect(page.document.querySelector("h1")?.textContent).toBe("pallets/flask");
+    await page.close();
+  });
+
+  it("filters packages as you type and puts the search in the link once typing pauses", async () => {
+    const page = await boot("#/packages");
+    const rows = page.document.querySelectorAll("tbody tr").length;
+    const input = page.document.querySelector('input[type="search"]');
+    if (!(input instanceof page.window.HTMLInputElement)) throw new Error("no search box");
+    input.value = "express";
+    input.dispatchEvent(new page.window.Event("input", { bubbles: true }));
+    await Promise.resolve();
+    expect(page.window.location.hash).toBe("#/packages");
+    await page.waitUntilComplete();
+    expect(page.window.location.hash).toBe("#/packages?q=express");
+    const filtered = page.document.querySelectorAll("tbody tr").length;
+    expect(filtered).toBeGreaterThan(0);
+    expect(filtered).toBeLessThan(rows);
     await page.close();
   });
 

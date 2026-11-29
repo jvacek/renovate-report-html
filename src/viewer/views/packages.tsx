@@ -1,8 +1,10 @@
-import { useMemo } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { type PackageUsage, type VersionCount, versionCounts } from "../../report/stats.ts";
 import { Age, ageInfo, type Column, Count, DepName, FilterPicker, SortableTable } from "../components.tsx";
 import { DatasourceIcon } from "../datasource-icon.tsx";
 import { href, type PackageFilter, replaceHash } from "../router.ts";
+
+const SEARCH_DELAY_MS = 300;
 
 interface PackageRow {
   usage: PackageUsage;
@@ -87,13 +89,30 @@ export function PackagesView({ packages, filter }: { packages: PackageUsage[]; f
     );
   }, [packages]);
 
-  const needle = filter.query.trim().toLowerCase();
+  // The search filters as you type, but the hash follows only once typing pauses: Safari throws
+  // when a page calls history.replaceState more than 100 times in 30 seconds.
+  const [query, setQuery] = useState(filter.query);
+  const pending = useRef<number | undefined>(undefined);
+  // Follow the hash when it changes from outside, such as the back button.
+  useEffect(() => setQuery(filter.query), [filter.query]);
+  // Leaving the page drops a pending update, so it can't pull the user back here.
+  useEffect(() => () => clearTimeout(pending.current), []);
+  const update = (next: Partial<PackageFilter>) => {
+    clearTimeout(pending.current);
+    replaceHash(href.packages({ ...filter, query, ...next }));
+  };
+  const search = (value: string) => {
+    setQuery(value);
+    clearTimeout(pending.current);
+    pending.current = window.setTimeout(() => update({ query: value }), SEARCH_DELAY_MS);
+  };
+
+  const needle = query.trim().toLowerCase();
   const filtered = rows.filter(
     ({ usage }) =>
       (filter.datasources.length === 0 || filter.datasources.includes(usage.datasource ?? "unknown")) &&
       (!needle || usage.name.toLowerCase().includes(needle)),
   );
-  const update = (next: Partial<PackageFilter>) => replaceHash(href.packages({ ...filter, ...next }));
 
   return (
     <>
@@ -103,8 +122,8 @@ export function PackagesView({ packages, filter }: { packages: PackageUsage[]; f
         <input
           type="search"
           placeholder="Search packages"
-          value={filter.query}
-          onInput={(e) => update({ query: e.currentTarget.value })}
+          value={query}
+          onInput={(e) => search(e.currentTarget.value)}
           aria-label="Search packages"
           // biome-ignore lint/a11y/noAutofocus: search is the point of this page
           autoFocus

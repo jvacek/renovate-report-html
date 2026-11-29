@@ -93,6 +93,11 @@ export function useRoute(): Route {
 
 /** Update the hash without adding a history entry (used for search-as-you-type). */
 export function replaceHash(hash: string): void {
-  history.replaceState(null, "", hash);
+  try {
+    history.replaceState(null, "", hash);
+  } catch {
+    // Safari throws past 100 calls in 30 seconds. Drop this update rather than break the caller.
+    return;
+  }
   window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
