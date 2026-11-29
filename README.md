@@ -44,7 +44,7 @@ chmod +x renovate-report-html
 ./renovate-report-html renovate-report.json -o public/
 ```
 
-Swap `linux-x64` for `linux-arm64` or `darwin-arm64` as needed. `SHA256SUMS` in the release lists the checksums. The binary is slower than Node on very large reports (a few seconds for 30 MB), which rarely matters in CI.
+Swap `linux-x64` for `linux-arm64` or `darwin-arm64` as needed. `SHA256SUMS` in the release lists the checksums, and each binary has a signed build provenance attestation, so you can check it was built by this repository's release workflow with `gh attestation verify renovate-report-html --repo jvacek/renovate-report-html`. The binary is slower than Node on very large reports (a few seconds for 30 MB), which rarely matters in CI.
 
 Supported and tested, including a weekly check against the latest Renovate release: **GitHub**, **GitLab** and **local** checkouts. Setup guides with ready-to-use CI pipelines: [GitHub](docs/github.md), [GitLab](docs/gitlab.md), [local](docs/local.md). Reports from other Renovate platforms may work but aren't tested.
 

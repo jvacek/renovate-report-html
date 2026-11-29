@@ -6,7 +6,7 @@ Notable changes for people using the report. Versions follow [semantic versionin
 
 ### Added
 
-- A standalone binary of under 2 MB for Linux (x64, arm64) and macOS (Apple silicon) on each GitHub release, for running without Node.
+- A standalone binary of under 2 MB for Linux (x64, arm64) and macOS (Apple silicon) on each GitHub release, for running without Node. Each one has a signed build provenance attestation (`gh attestation verify`).
 
 ### Changed
 

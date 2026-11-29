@@ -10,11 +10,11 @@ From an up-to-date `main` with a clean working tree:
 2. Run `just release`. It checks that the working tree is clean, `main` matches `origin/main`, and every `##` heading in the changelog is a version with a date. It prints the release notes for the version at the top of the changelog and asks you to confirm. Then it runs `npm version` with that version (which bumps `package.json`, commits and tags `vX.Y.Z`) and pushes the tag.
 3. Start a new empty `## Unreleased` section for the next changes.
 
-The workflow tests and packs the tagged commit, and builds the standalone binaries, each checked against the Node CLI (`.github/workflows/binary.yml`). It then waits for approval in the `npm` environment, publishes, and creates a GitHub release with that version's changelog section as its notes, and the package, the binaries and `SHA256SUMS` attached. It stops before publishing if the changelog has no section for the version or a binary fails to build or match.
+The workflow tests and packs the tagged commit, and builds the standalone binaries, each checked against the Node CLI (`.github/workflows/binary.yml`). It then waits for approval in the `npm` environment, publishes, and creates a GitHub release with that version's changelog section as its notes, and the package, the binaries and `SHA256SUMS` attached. The binaries get signed build provenance attestations. It stops before publishing if the changelog has no section for the version or a binary fails to build or match.
 
 ## Dry run
 
-To check the release path without releasing, run the workflow by hand: `gh workflow run release.yml` (or Actions → Release → Run workflow). It runs everything except publishing: tests, the package, the binaries and their check against the Node CLI, and the release assets with `SHA256SUMS`. Instead of creating a release it lists the assets and prints the Unreleased section of the changelog as the notes.
+To check the release path without releasing, run the workflow by hand: `gh workflow run release.yml` (or Actions → Release → Run workflow). It runs everything except publishing: tests, the package, the binaries and their check against the Node CLI, and the release assets with `SHA256SUMS`. Instead of creating a release it lists the assets and prints the Unreleased section of the changelog as the notes. It does record provenance attestations for the binaries it built, to test that step; they are accurate, since the workflow really built them from that branch.
 
 ## One-time setup
 

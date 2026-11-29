@@ -125,6 +125,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # Signing the build provenance of the binaries.
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -134,6 +137,16 @@ jobs:
         with:
           pattern: renovate-report-html-*
           merge-multiple: true
+
+      # Signed build provenance, so users can check a binary came from this workflow:
+      # `gh attestation verify <binary> --repo jvacek/renovate-report-html`. Runs in a dry run too,
+      # which tests this step before a real release; it attests real builds of the branch.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            renovate-report-html-linux-x64
+            renovate-report-html-linux-arm64
+            renovate-report-html-darwin-arm64
 
       - name: Create the GitHub release
         env:
