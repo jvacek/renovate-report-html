@@ -1,5 +1,5 @@
 import { render } from "preact";
-import { DATA_VERSION, type ReportData } from "../report/data.ts";
+import { DATA_VERSION, type ReportData, sortByName } from "../report/data.ts";
 import { DATA_PLACEHOLDER } from "../report/render.ts";
 import { App } from "./app.tsx";
 import "./styles.css";
@@ -32,6 +32,7 @@ function show(content: preact.ComponentChild) {
 
 domReady()
   .then(loadData)
+  .then(sortByName)
   .then(
     (data) => {
       document.title = data.title;

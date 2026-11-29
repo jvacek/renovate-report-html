@@ -156,16 +156,14 @@ function toRepository(name: string, raw: RawRepository): Repository {
     name,
     problems: raw.problems.map(toProblem),
     branches: raw.branches,
-    managers: Object.entries(raw.packageFiles)
-      .map(([manager, files]) => ({
-        name: manager,
-        packageFiles: files.map((file) => ({
-          path: file.packageFile,
-          lockFiles: file.lockFiles,
-          deps: mergeDuplicates(file.deps.map(toDep)),
-        })),
-      }))
-      .sort((a, b) => a.name.localeCompare(b.name)),
+    managers: Object.entries(raw.packageFiles).map(([manager, files]) => ({
+      name: manager,
+      packageFiles: files.map((file) => ({
+        path: file.packageFile,
+        lockFiles: file.lockFiles,
+        deps: mergeDuplicates(file.deps.map(toDep)),
+      })),
+    })),
     libYears: raw.libYearsWithStatus?.libYears?.total,
     dependencyStatus: raw.libYearsWithStatus?.dependencyStatus,
     platform: raw.platform,
@@ -191,8 +189,23 @@ export function toReportData(report: RawReport, options: TransformOptions = {}):
     generatedAt: (options.generatedAt ?? new Date()).toISOString(),
     platformUrl: options.platformUrl && platformWebUrl(options.platformUrl),
     problems: report.problems.map(toProblem),
-    repositories: Object.entries(report.repositories)
-      .map(([name, repo]) => toRepository(name, { ...repo, platform: repo.platform ?? platform }))
-      .sort((a, b) => a.name.localeCompare(b.name)),
+    repositories: Object.entries(report.repositories).map(([name, repo]) =>
+      toRepository(name, { ...repo, platform: repo.platform ?? platform }),
+    ),
+  };
+}
+
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
+
+/**
+ * Repositories and managers in name order. The viewer sorts on load rather than the CLI, because
+ * `localeCompare` depends on the JS engine: the standalone binary's engine has no Intl.
+ */
+export function sortByName(data: ReportData): ReportData {
+  return {
+    ...data,
+    repositories: data.repositories
+      .map((repo) => ({ ...repo, managers: repo.managers.toSorted(byName) }))
+      .toSorted(byName),
   };
 }

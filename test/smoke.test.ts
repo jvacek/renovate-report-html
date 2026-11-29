@@ -101,6 +101,19 @@ describe("rendered page", () => {
     await page.close();
   });
 
+  // The CLI keeps Renovate's order and the viewer sorts on load. The problems page lists
+  // repositories as it gets them (the repositories table sorts itself), so it shows the difference.
+  it("lists repositories in name order", async () => {
+    const page = await boot("#/problems");
+    expect([...page.document.querySelectorAll("h2 a")].map((a) => a.textContent)).toEqual([
+      "docker-library/hello-world",
+      "expressjs/express",
+      "oapi-codegen/oapi-codegen",
+      "renovatebot/github-action",
+    ]);
+    await page.close();
+  });
+
   it("renders a repository from a deep link", async () => {
     const page = await boot(`#/repo/${encodeURIComponent("pallets/flask")}`);
     expect(page.document.querySelector("h1")?.textContent).toBe("pallets/flask");

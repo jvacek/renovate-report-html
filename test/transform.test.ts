@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toProblem, toReportData } from "../src/report/data.ts";
+import { sortByName, toProblem, toReportData } from "../src/report/data.ts";
 import { parseReport } from "../src/report/schema.ts";
 import {
   allDeps,
@@ -20,10 +20,9 @@ function depsOf(deps: unknown[]) {
   return [...allDeps(toReportData(report).repositories)].map((ref) => ref.dep);
 }
 
-describe("toReportData", () => {
-  const data = lookupData();
-
+describe("sortByName", () => {
   it("sorts repositories and managers by name", () => {
+    const data = sortByName(lookupData());
     expect(data.repositories.map((r) => r.name)).toEqual([
       "docker-library/hello-world",
       "expressjs/express",
@@ -33,6 +32,30 @@ describe("toReportData", () => {
     ]);
     const express = data.repositories.find((r) => r.name === "expressjs/express");
     expect(express?.managers.map((m) => m.name)).toEqual(["github-actions", "npm"]);
+  });
+
+  it("puts names in collation order, not code-point order", () => {
+    const data = sortByName(
+      toReportData(
+        parseReport({
+          repositories: { b: { packageFiles: {} }, Ärger: { packageFiles: {} }, a: { packageFiles: {} } },
+        }),
+      ),
+    );
+    expect(data.repositories.map((r) => r.name)).toEqual(["a", "Ärger", "b"]);
+  });
+});
+
+describe("toReportData", () => {
+  const data = lookupData();
+
+  it("keeps Renovate's order, so the output doesn't depend on the JS engine's collation", () => {
+    const report = parseReport({
+      repositories: { b: { packageFiles: { npm: [], cargo: [] } }, A: { packageFiles: {} }, a: { packageFiles: {} } },
+    });
+    const repos = toReportData(report).repositories;
+    expect(repos.map((r) => r.name)).toEqual(["b", "A", "a"]);
+    expect(repos[0]?.managers.map((m) => m.name)).toEqual(["npm", "cargo"]);
   });
 
   it("carries over title, timestamp and libyears", () => {
