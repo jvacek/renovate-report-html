@@ -19,10 +19,20 @@ export interface PackageFilter {
 
 const NO_FILTER: PackageFilter = { query: "", datasources: [] };
 
+/** Undefined for a malformed escape such as `%E0`, which a hand-edited or truncated link can have. */
+function decode(text: string): string | undefined {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return undefined;
+  }
+}
+
 export function parseHash(hash: string): Route {
   const [path = "", search = ""] = hash.replace(/^#\/?/, "").split("?");
   const [section, ...rest] = path.split("/");
-  const param = decodeURIComponent(rest.join("/"));
+  const param = decode(rest.join("/"));
+  if (param === undefined) return { name: "notFound", path };
   const params = new URLSearchParams(search);
   switch (section) {
     case "":

@@ -2,6 +2,12 @@
 
 Notable changes for people using the report. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+### Fixed
+
+- A link with a broken escape, such as `#/repo/%E0`, shows "Not found" instead of a blank page.
+
 ## 1.0.1 - 2026-11-28
 
 ### Changed

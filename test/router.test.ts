@@ -12,6 +12,7 @@ describe("router", () => {
     ["#/package/npm%3A%40types%2Fnode", { name: "package", id: "npm:@types/node" }],
     ["#/changes", { name: "changes" }],
     ["#/nope", { name: "notFound", path: "nope" }],
+    ["#/repo/%E0", { name: "notFound", path: "repo/%E0" }],
   ])("parses %s", (hash, route) => {
     expect(parseHash(hash)).toEqual(route);
   });
