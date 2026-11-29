@@ -6,11 +6,13 @@ Notable changes for people using the report. Versions follow [semantic versionin
 
 ### Added
 
-- A standalone binary of under 2 MB for Linux (x64, arm64) and macOS (Apple silicon) on each GitHub release, for running without Node. Each one has a signed build provenance attestation (`gh attestation verify`).
+- A standalone binary of under 2 MB for Linux (x64, arm64) and macOS (Apple silicon) on each GitHub release, for running without Node. It takes the same options and writes the same page as the npm version. Each one comes with checksums and a signed build provenance attestation you can check with `gh attestation verify`.
 
 ### Changed
 
 - An unknown option or one missing its value prints a short message and the usage text, instead of a Node error.
+- A file that can't be read gets a plain message, such as `cannot read report.json: no such file or directory`.
+- The npm package is a single file, `dist/cli.mjs`, with the page template built in. `dist/viewer/index.html` is no longer included.
 
 ### Fixed
 
