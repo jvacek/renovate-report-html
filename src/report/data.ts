@@ -109,10 +109,27 @@ export function toProblem(raw: RawProblem): Problem {
   return { level: raw.level, message: raw.msg, context, payloads };
 }
 
+/**
+ * Package links come from registry metadata that anyone publishing a package controls, and the
+ * page uses them as link targets. Anything but http(s), such as `javascript:`, is dropped.
+ */
+function webUrl(url: string | undefined): string | undefined {
+  if (url === undefined) return undefined;
+  try {
+    const { protocol } = new URL(url);
+    return protocol === "https:" || protocol === "http:" ? url : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function toDep({ depName, replaceString, warnings, ...rest }: RawDep): Dep {
   const name = depName ?? rest.packageName;
   return {
     ...rest,
+    sourceUrl: webUrl(rest.sourceUrl),
+    homepage: webUrl(rest.homepage),
+    changelogUrl: webUrl(rest.changelogUrl),
     name: name ?? replaceString ?? "(unnamed)",
     ...(name === undefined && { unnamed: true as const }),
     warnings: warnings.map((w) => (typeof w === "string" ? w : w.message)),

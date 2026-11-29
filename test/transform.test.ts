@@ -71,6 +71,20 @@ describe("toReportData", () => {
     expect(problem?.context).not.toHaveProperty("name");
   });
 
+  it("keeps only http(s) package links", () => {
+    const [dep] = depsOf([
+      {
+        depName: "x",
+        sourceUrl: "https://github.com/a/x",
+        homepage: "javascript:alert(1)",
+        changelogUrl: "not a url",
+      },
+    ]);
+    expect(dep?.sourceUrl).toBe("https://github.com/a/x");
+    expect(dep?.homepage).toBeUndefined();
+    expect(dep?.changelogUrl).toBeUndefined();
+  });
+
   it("truncates long scalar problem context", () => {
     const problem = toProblem({ msg: "x", level: 50, count: 3, long: "y".repeat(600) });
     expect(problem.context.count).toBe("3");
