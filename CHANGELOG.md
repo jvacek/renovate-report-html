@@ -4,6 +4,10 @@ Notable changes for people using the report. Versions follow [semantic versionin
 
 ## Unreleased
 
+### Added
+
+- A standalone binary of under 2 MB for Linux (x64, arm64) and macOS (Apple silicon) on each GitHub release, for running without Node.
+
 ### Changed
 
 - An unknown option or one missing its value prints a short message and the usage text, instead of a Node error.

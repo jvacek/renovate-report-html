@@ -1,11 +1,15 @@
 # Publishes to npm when a version tag is pushed: `npm version minor && git push --follow-tags`.
 # Uses npm trusted publishing (OIDC): no npm token, provenance is attached automatically.
 # One-time setup is in RELEASING.md. The npm settings name this file, so don't rename it.
+#
+# Run it by hand (`gh workflow run release.yml`) for a dry run: it builds, tests and assembles the
+# release from the branch, then lists what it would upload instead of publishing anything.
 name: Release
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions: {}
 
@@ -34,6 +38,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Check the tag matches package.json
+        if: github.event_name == 'push'
         env:
           TAG: ${{ github.ref_name }}
         run: |
@@ -44,14 +49,21 @@ jobs:
           fi
 
       # The release notes are the version's section of CHANGELOG.md. Fails before publishing if it has none.
+      # A dry run takes the Unreleased section instead, and only warns when it is empty.
       - name: Take the release notes from CHANGELOG.md
         env:
+          EVENT: ${{ github.event_name }}
           TAG: ${{ github.ref_name }}
         run: |
-          awk -v v="${TAG#v}" '/^## / { p = ($2 == v); next } p' CHANGELOG.md > release-notes.md
+          section=${TAG#v}
+          [ "$EVENT" = push ] || section=Unreleased
+          awk -v v="$section" '/^## / { p = ($2 == v); next } p' CHANGELOG.md > release-notes.md
           if ! grep -q '[^[:space:]]' release-notes.md; then
-            echo "::error::CHANGELOG.md has no section for ${TAG#v}. Rename Unreleased to '## ${TAG#v} - <date>' before tagging."
-            exit 1
+            if [ "$EVENT" = push ]; then
+              echo "::error::CHANGELOG.md has no section for $section. Rename Unreleased to '## $section - <date>' before tagging."
+              exit 1
+            fi
+            echo "::warning::The Unreleased section of CHANGELOG.md is empty"
           fi
 
       - run: pnpm test
@@ -66,8 +78,16 @@ jobs:
             release-notes.md
           if-no-files-found: error
 
+  # Standalone binaries, each checked against the Node CLI. Built before publishing, so a release
+  # that can't ship them doesn't reach npm either.
+  binary:
+    uses: ./.github/workflows/binary.yml
+    permissions:
+      contents: read
+
   publish:
-    needs: build
+    if: github.event_name == 'push'
+    needs: [build, binary]
     runs-on: ubuntu-latest
     # Add required reviewers to this environment to approve each release before it goes out.
     environment:
@@ -99,7 +119,9 @@ jobs:
           fi
 
   github-release:
-    needs: publish
+    needs: [build, binary, publish]
+    # Also runs in a dry run, where publish is skipped; never after a failure.
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -108,8 +130,25 @@ jobs:
         with:
           name: package
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: renovate-report-html-*
+          merge-multiple: true
+
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" renovate-report-html-*.tgz --repo "$GITHUB_REPOSITORY" --verify-tag --notes-file release-notes.md
+        run: |
+          binaries=(renovate-report-html-linux-x64 renovate-report-html-linux-arm64 renovate-report-html-darwin-arm64)
+          assets=(renovate-report-html-*.tgz "${binaries[@]}" SHA256SUMS)
+          sha256sum "${binaries[@]}" > SHA256SUMS
+          # Fails if any asset is missing.
+          ls -l "${assets[@]}"
+          if [ "$EVENT" = push ]; then
+            gh release create "$TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --verify-tag --notes-file release-notes.md
+          else
+            echo "Dry run: would create a release for $TAG with the assets above and these notes:"
+            cat release-notes.md SHA256SUMS
+          fi
