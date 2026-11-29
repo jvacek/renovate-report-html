@@ -2,7 +2,7 @@
 
 Notable changes for people using the report. Versions follow [semantic versioning](https://semver.org).
 
-## 1.1.0 - 29th november 2026
+## 1.1.0 - 2026-11-29
 
 ### Added
 
