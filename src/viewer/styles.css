@@ -1072,6 +1072,17 @@ h3 .muted {
   stroke-linejoin: round;
 }
 
+.icon {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .callout .button {
   margin-top: 0.25rem;
 }

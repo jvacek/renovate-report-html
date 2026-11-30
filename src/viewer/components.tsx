@@ -807,17 +807,69 @@ export function updateTypesInfo(what = "Updates"): ComponentChildren {
   );
 }
 
+const ICON_PATHS = {
+  repo: (
+    <>
+      <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+      <path d="M9 7h6" />
+    </>
+  ),
+  changes: (
+    <>
+      <circle cx="18" cy="18" r="3" />
+      <circle cx="6" cy="6" r="3" />
+      <path d="M13 6h3a2 2 0 0 1 2 2v7M6 9v12" />
+    </>
+  ),
+  dashboard: (
+    <>
+      <rect x="3" y="3" width="7" height="9" rx="1" />
+      <rect x="14" y="3" width="7" height="5" rx="1" />
+      <rect x="14" y="12" width="7" height="9" rx="1" />
+      <rect x="3" y="16" width="7" height="5" rx="1" />
+    </>
+  ),
+  package: (
+    <>
+      <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" />
+      <path d="M12 22V12M3.3 7l8.7 5 8.7-5M7.5 4.27l9 5.15" />
+    </>
+  ),
+  source: <path d="m16 18 6-6-6-6M8 6l-6 6 6 6" />,
+  homepage: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20" />
+    </>
+  ),
+  changelog: <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l4 2" />,
+};
+
+export type IconName = keyof typeof ICON_PATHS;
+
+/** A decorative line icon, sized to the text around it. */
+export function Icon({ name }: { name: IconName }) {
+  return (
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+      {ICON_PATHS[name]}
+    </svg>
+  );
+}
+
 export function ExternalButton({
   href,
   children,
   primary,
+  icon,
 }: {
   href: string;
   children: ComponentChildren;
   primary?: boolean;
+  icon?: IconName;
 }) {
   return (
     <a class={`button ${primary ? "button-primary" : ""}`} href={href} target="_blank" rel="noreferrer">
+      {icon && <Icon name={icon} />}
       {children}
     </a>
   );

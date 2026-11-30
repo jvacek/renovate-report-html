@@ -150,11 +150,17 @@ export function RepoView({
       {meta.some(Boolean) && <p class="muted">{meta.filter(Boolean).join(" · ")}</p>}
       {links && (
         <p class="actions">
-          <ExternalButton href={links.repo} primary>
+          <ExternalButton href={links.repo} icon="repo" primary>
             Open repository
           </ExternalButton>
-          <ExternalButton href={links.changes}>{links.changesLabel}</ExternalButton>
-          {dashboard && <ExternalButton href={dashboard}>Dependency dashboard</ExternalButton>}
+          <ExternalButton href={links.changes} icon="changes">
+            {links.changesLabel}
+          </ExternalButton>
+          {dashboard && (
+            <ExternalButton href={dashboard} icon="dashboard">
+              Dependency dashboard
+            </ExternalButton>
+          )}
         </p>
       )}
       <div class="stats">

@@ -149,15 +149,25 @@ export function PackageView({
       </p>
       <p class="actions">
         {registry && (
-          <ExternalButton href={registry.url} primary>
+          <ExternalButton href={registry.url} icon="package" primary>
             View on {registry.label}
           </ExternalButton>
         )}
         {links?.sourceUrl && links.sourceUrl !== registry?.url && (
-          <ExternalButton href={links.sourceUrl}>Source</ExternalButton>
+          <ExternalButton href={links.sourceUrl} icon="source">
+            Source
+          </ExternalButton>
         )}
-        {links?.homepage && <ExternalButton href={links.homepage}>Homepage</ExternalButton>}
-        {links?.changelogUrl && <ExternalButton href={links.changelogUrl}>Changelog</ExternalButton>}
+        {links?.homepage && (
+          <ExternalButton href={links.homepage} icon="homepage">
+            Homepage
+          </ExternalButton>
+        )}
+        {links?.changelogUrl && (
+          <ExternalButton href={links.changelogUrl} icon="changelog">
+            Changelog
+          </ExternalButton>
+        )}
       </p>
       <div class="stats">
         <Stat label="Repositories" value={usage.repos.length} />
