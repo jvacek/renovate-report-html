@@ -4,6 +4,7 @@ import { describeHold, type HeldBackChange, type OpenChange, upgradesByType } fr
 import type { Branch, Dep, Payload, Problem, ReportData, Repository, Update } from "../report/data.ts";
 import { tokenizeJson } from "../report/json-tokens.ts";
 import { dashboardUrl, hasIconSlot, platformLinks, repoIcon, splitRepoName } from "../report/platform.ts";
+import { SKIP_REASON_MEANINGS, skipKind } from "../report/skipped.ts";
 import { countsBySlot, HOUSEKEEPING_UPDATE_TYPES, staleness, updateTypeOf, updateTypeSlot } from "../report/stats.ts";
 import { href } from "./router.ts";
 
@@ -846,6 +847,16 @@ export function updateTypesInfo(what = "Updates"): ComponentChildren {
         )}
       </dl>
     </>
+  );
+}
+
+/** A skip reason, coloured by what it says about the dependency, with its meaning on hover. */
+export function SkipBadge({ reason, prefix }: { reason: string; prefix?: boolean }) {
+  return (
+    <span class={`badge skipped skip-${skipKind(reason)}`} title={SKIP_REASON_MEANINGS[reason]}>
+      {prefix && "skipped: "}
+      {reason}
+    </span>
   );
 }
 

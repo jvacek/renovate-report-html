@@ -1524,3 +1524,16 @@ details.menu-picker > summary:focus-visible {
 .clear-filters:focus-visible {
   outline: 2px solid var(--accent);
 }
+
+/* Skips that can usually be fixed in the file stand out; config skips stay quiet. */
+.badge.skip-fix {
+  color: var(--warn-fg);
+  background: var(--warn-bg);
+  border-color: color-mix(in srgb, var(--warn-fg) 35%, transparent);
+}
+
+.badge.skip-security {
+  color: var(--error-fg);
+  background: var(--error-bg);
+  border-color: color-mix(in srgb, var(--error-fg) 35%, transparent);
+}

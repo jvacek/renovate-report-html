@@ -8,6 +8,7 @@ Notable changes for people using the report. Versions follow [semantic versionin
 
 - Search in long filter menus
 - A button to clear all filters
+- Skip reasons are coloured by kind and explained on hover
 
 ## 1.2.0 - 2026-11-30
 

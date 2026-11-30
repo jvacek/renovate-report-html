@@ -22,6 +22,7 @@ import {
   Occurrences,
   RepoLink,
   RepoList,
+  SkipBadge,
   SortableTable,
   Stat,
   Updates,
@@ -75,7 +76,7 @@ function baseColumns(newest: string | undefined, report: ReportData): Column<Dep
       render: (r) => (
         <>
           <Updates updates={r.dep.updates} />
-          {r.dep.skipReason && <span class="badge skipped">skipped: {r.dep.skipReason}</span>}
+          {r.dep.skipReason && <SkipBadge reason={r.dep.skipReason} prefix />}
         </>
       ),
     },

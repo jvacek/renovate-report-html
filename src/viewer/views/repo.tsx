@@ -25,6 +25,7 @@ import {
   RepoAvatar,
   RepoName,
   type RowChanges,
+  SkipBadge,
   SortableTable,
   Stat,
   Updates,
@@ -71,7 +72,7 @@ const baseDepColumns: Column<Dep>[] = [
     sort: (d) => d.skipReason,
     render: (d) => (
       <>
-        {d.skipReason && <span class="badge skipped">skipped: {d.skipReason}</span>}
+        {d.skipReason && <SkipBadge reason={d.skipReason} prefix />}
         {d.warnings.map((warning) => (
           <div key={warning} class="warning">
             {warning}
