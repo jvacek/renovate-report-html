@@ -53,6 +53,18 @@ export function DepName({ dep }: { dep: Dep }) {
   );
 }
 
+/** Opens the file on the platform. */
+export function FileLink({ href }: { href: string }) {
+  return (
+    <a class="file-link" href={href} target="_blank" rel="noreferrer" title="View file">
+      <svg viewBox="0 0 24 24" role="img" aria-label="View file">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
+      </svg>
+    </a>
+  );
+}
+
 /** "×18" when the file lists the same dep several times. */
 export function Occurrences({ dep }: { dep: Dep }) {
   if (!dep.occurrences) return null;
@@ -857,6 +869,25 @@ export function SkipBadge({ reason, prefix }: { reason: string; prefix?: boolean
       {prefix && "skipped: "}
       {reason}
     </span>
+  );
+}
+
+/** Explains the reasons in `reasons`; goes in the `info` of a skip reason column. */
+export function skipReasonsInfo(reasons: string[]): ComponentChildren {
+  return (
+    <>
+      <p>Why Renovate leaves these dependencies alone. Highlighted ones can usually be fixed in the file.</p>
+      <dl class="info-table">
+        {reasons.map((reason) => (
+          <div key={reason} class="info-row">
+            <dt>
+              <SkipBadge reason={reason} />
+            </dt>
+            <dd class="info-meaning">{SKIP_REASON_MEANINGS[reason] ?? "No description"}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
   );
 }
 

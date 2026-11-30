@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { NO_SKIPPED_FILTER, type SkippedFilter } from "../report/skipped.ts";
 
 /** Hash routes, so every view has a link and works when opened from file://. */
 export type Route =
@@ -7,6 +8,7 @@ export type Route =
   | { name: "repo"; repo: string }
   | ({ name: "packages" } & PackageFilter)
   | { name: "package"; id: string }
+  | ({ name: "skipped" } & SkippedFilter)
   | { name: "problems" }
   | { name: "changes" }
   | { name: "notFound"; path: string };
@@ -45,10 +47,19 @@ export function parseHash(hash: string): Route {
       return {
         name: "packages",
         query: params.get("q") ?? "",
-        datasources: (params.get("ds") ?? "").split(",").filter(Boolean),
+        datasources: list(params, "ds"),
       };
     case "package":
       return param ? { name: "package", id: param } : { name: "packages", ...NO_FILTER };
+    case "skipped":
+      return {
+        name: "skipped",
+        query: params.get("q") ?? "",
+        reasons: list(params, "reason"),
+        managers: list(params, "manager"),
+        repos: list(params, "repo"),
+        includeConfigured: params.get("all") === "1",
+      };
     case "problems":
       return { name: "problems" };
     case "changes":
@@ -56,6 +67,14 @@ export function parseHash(hash: string): Route {
     default:
       return { name: "notFound", path };
   }
+}
+
+const list = (params: URLSearchParams, key: string) => (params.get(key) ?? "").split(",").filter(Boolean);
+
+/** Commas stay readable: they separate list values and never occur inside one. */
+function withSearch(path: string, params: URLSearchParams): string {
+  const search = params.toString().replaceAll("%2C", ",");
+  return search ? `${path}?${search}` : path;
 }
 
 export const href = {
@@ -66,10 +85,19 @@ export const href = {
     const params = new URLSearchParams();
     if (query) params.set("q", query);
     if (datasources.length) params.set("ds", datasources.join(","));
-    const search = params.toString().replaceAll("%2C", ",");
-    return search ? `#/packages?${search}` : "#/packages";
+    return withSearch("#/packages", params);
   },
   package: (id: string) => `#/package/${encodeURIComponent(id)}`,
+  skipped: (filter: Partial<SkippedFilter> = {}) => {
+    const { query, reasons, managers, repos, includeConfigured } = { ...NO_SKIPPED_FILTER, ...filter };
+    const params = new URLSearchParams();
+    if (query) params.set("q", query);
+    if (reasons.length) params.set("reason", reasons.join(","));
+    if (managers.length) params.set("manager", managers.join(","));
+    if (repos.length) params.set("repo", repos.join(","));
+    if (includeConfigured) params.set("all", "1");
+    return withSearch("#/skipped", params);
+  },
   problems: () => "#/problems",
   changes: () => "#/changes",
 };

@@ -13,6 +13,7 @@ import { PackagesView } from "./views/packages.tsx";
 import { ProblemsView } from "./views/problems.tsx";
 import { RepoView } from "./views/repo.tsx";
 import { ReposView } from "./views/repos.tsx";
+import { SkippedView } from "./views/skipped.tsx";
 
 export function App({ data }: { data: ReportData }) {
   const route = useRoute();
@@ -37,6 +38,7 @@ export function App({ data }: { data: ReportData }) {
           {openChangeCount + heldBackCount > 0 && (
             <NavLink route={route} to="changes" label={`Open ${terms.short}s`} count={openChangeCount} />
           )}
+          {Object.keys(summary.skippedByReason).length > 0 && <NavLink route={route} to="skipped" label="Skipped" />}
           <NavLink route={route} to="problems" label="Problems" problems={summary.problems} />
         </nav>
         <ThemeSwitcher />
@@ -60,7 +62,7 @@ function NavLink({
   problems,
 }: {
   route: Route;
-  to: "overview" | "repos" | "packages" | "changes" | "problems";
+  to: "overview" | "repos" | "packages" | "skipped" | "changes" | "problems";
   label: string;
   count?: number;
   /** A problem count, drawn as the problem badge instead of a plain count. */
@@ -115,6 +117,8 @@ function Page({
     }
     case "changes":
       return <ChangesView data={data} />;
+    case "skipped":
+      return <SkippedView data={data} filter={route} />;
     case "problems":
       return <ProblemsView data={data} />;
     case "notFound":

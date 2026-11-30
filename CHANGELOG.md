@@ -6,6 +6,7 @@ Notable changes for people using the report. Versions follow [semantic versionin
 
 ### Added
 
+- A Skipped page listing every skipped dependency, with counts by manager and reason
 - Search in long filter menus
 - A button to clear all filters
 - Skip reasons are coloured by kind and explained on hover

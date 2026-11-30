@@ -24,6 +24,20 @@ describe("router", () => {
     expect(parseHash(link)).toEqual({ name: "packages", ...filter });
   });
 
+  it("round-trips the skipped filter", () => {
+    const filter = {
+      query: "alpine",
+      reasons: ["invalid-value"],
+      managers: ["dockerfile", "gitlabci"],
+      repos: ["group/project"],
+      includeConfigured: true,
+    };
+    const link = href.skipped(filter);
+    expect(link).toBe("#/skipped?q=alpine&reason=invalid-value&manager=dockerfile,gitlabci&repo=group%2Fproject&all=1");
+    expect(parseHash(link)).toEqual({ name: "skipped", ...filter });
+    expect(href.skipped()).toBe("#/skipped");
+  });
+
   it("round-trips GitLab nested group paths", () => {
     expect(parseHash(href.repo("group/sub/project"))).toEqual({ name: "repo", repo: "group/sub/project" });
   });

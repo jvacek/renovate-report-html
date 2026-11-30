@@ -398,6 +398,12 @@ h3::before {
   border-radius: var(--radius);
 }
 
+/* With many filters, a narrower search box of a fixed width, so the count beside it stays put. */
+.toolbar-crowded input[type="search"] {
+  width: min(15rem, 100%);
+  min-width: 0;
+}
+
 /* Filters and view controls sit right-aligned next to the search box, never on a row of their own. */
 .toolbar-end {
   display: flex;
@@ -1507,6 +1513,37 @@ details.menu-picker > summary:focus-visible {
   accent-color: var(--accent);
 }
 
+/* Skips by manager and reason on the skipped page; the picked row, column or cell is tinted. */
+.skip-matrix {
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 1rem;
+}
+
+/* Every link fills its cell, so the whole cell is the click target. */
+.skip-matrix :is(th, td):has(> a) {
+  padding: 0;
+}
+
+.skip-matrix :is(th, td) > a {
+  display: flex;
+  padding: 0.4rem 0.7rem;
+  white-space: nowrap;
+}
+
+.skip-matrix .num > a {
+  justify-content: flex-end;
+}
+
+.skip-matrix :is(th, td) > a:hover {
+  text-decoration: none;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.skip-matrix th.selected {
+  background: var(--info-bg);
+}
+
 .clear-filters {
   padding: 0.2rem 0;
   font: inherit;
@@ -1536,4 +1573,21 @@ details.menu-picker > summary:focus-visible {
   color: var(--error-fg);
   background: var(--error-bg);
   border-color: color-mix(in srgb, var(--error-fg) 35%, transparent);
+}
+
+.skip-matrix td[style] {
+  background: color-mix(in srgb, var(--accent) calc(var(--heat) * 28%), transparent);
+}
+
+.skip-matrix td.selected {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.skip-reason-link:hover .badge {
+  border-color: var(--accent);
+}
+
+/* The file link goes before the path, so it lines up from row to row. */
+.file-cell .file-link {
+  margin: 0 0.35rem 0 0;
 }

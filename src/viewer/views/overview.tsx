@@ -21,7 +21,7 @@ export function Overview({ data, summary }: { data: ReportData; summary: Summary
         <Stat label="Dependencies" value={summary.deps} />
         <Stat label="Dependencies with updates" value={summary.depsWithUpdates} />
         <Stat label="Pending updates" value={pending} />
-        <Stat label="Skipped" value={skipped} />
+        <Stat label="Skipped" value={<a href={href.skipped({ includeConfigured: true })}>{skipped}</a>} />
         {openChanges > 0 && <Stat label={`Open ${terms.short}s`} value={<a href={href.changes()}>{openChanges}</a>} />}
         {heldBack > 0 && <Stat label="Held back" value={<a href={href.changes()}>{heldBack}</a>} />}
         <Stat
@@ -69,7 +69,10 @@ export function Overview({ data, summary }: { data: ReportData; summary: Summary
         </section>
         <section>
           <h2>Skipped dependencies</h2>
-          <BarList counts={summary.skippedByReason} />
+          <BarList
+            counts={summary.skippedByReason}
+            label={(reason) => <a href={href.skipped({ reasons: [reason] })}>{reason}</a>}
+          />
         </section>
       </div>
     </>

@@ -70,7 +70,26 @@ describe("rendered page", () => {
 
   it("lists every repository on the repositories page", async () => {
     const page = await boot("#/repos");
-    expect(page.document.querySelectorAll("tbody a")).toHaveLength(5);
+    expect(page.document.querySelectorAll(`tbody a[href^="#/repo/"]`)).toHaveLength(5);
+    await page.close();
+  });
+
+  it("lists skipped dependencies for a manager and reason", async () => {
+    const page = await boot("#/skipped?manager=dockerfile&reason=invalid-value");
+    expect(page.console.readAsString()).toBe("");
+    const rows = page.document.querySelectorAll(".skip-matrix ~ .table-wrap tbody tr");
+    expect(rows).toHaveLength(4);
+    expect(page.document.querySelector(".skip-matrix td.selected")?.textContent).toBe("4");
+    await page.close();
+  });
+
+  it("clears every filter at once", async () => {
+    const page = await boot("#/skipped?manager=dockerfile&reason=invalid-value&all=1");
+    const clear = () => [...page.document.querySelectorAll("button")].find((b) => b.textContent === "Clear filters");
+    clear()?.click();
+    await page.waitUntilComplete();
+    expect(page.window.location.hash).toBe("#/skipped");
+    expect(clear()).toBeUndefined();
     await page.close();
   });
 

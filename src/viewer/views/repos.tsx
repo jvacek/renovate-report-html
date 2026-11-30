@@ -20,6 +20,7 @@ import {
   useHiddenColumns,
 } from "../components.tsx";
 import { GroupCell, type RepoView, RepoViewToggle, useRepoView } from "../repo-view.tsx";
+import { href } from "../router.ts";
 
 /** One repository, or a group folder with the totals of every repository below it. */
 interface RepoRow {
@@ -155,7 +156,11 @@ function columnsFor(updateTypes: string[], data: ReportData, view: RepoView, cha
             .map(([reason, n]) => `${reason}: ${n}`)
             .join("\n")}
         >
-          <Count value={r.skipped} />
+          {r.repo && r.skipped ? (
+            <a href={href.skipped({ repos: [r.repo.name], includeConfigured: true })}>{r.skipped}</a>
+          ) : (
+            <Count value={r.skipped} />
+          )}
         </span>
       ),
     },

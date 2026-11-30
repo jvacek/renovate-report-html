@@ -16,6 +16,7 @@ import {
   DepName,
   EmptyState,
   ExternalButton,
+  FileLink,
   FilterPicker,
   heldBackColumns,
   libYearsInfo,
@@ -170,7 +171,10 @@ export function RepoView({
         <Stat label="Dependencies" value={deps.length} />
         <Stat label="With updates" value={outdated} />
         <Stat label="Pending updates" value={updates} />
-        <Stat label="Skipped" value={skipped} />
+        <Stat
+          label="Skipped"
+          value={<a href={href.skipped({ repos: [repo.name], includeConfigured: true })}>{skipped}</a>}
+        />
         {repo.libYears !== undefined && <Stat label="Libyears" value={repo.libYears.toFixed(1)} info={libYearsInfo} />}
         <Stat label="Problems" value={repo.problems.length} tone={repo.problems.length ? "warn" : undefined} />
       </div>
@@ -329,17 +333,6 @@ export function RepoView({
         })}
       </section>
     </>
-  );
-}
-
-function FileLink({ href }: { href: string }) {
-  return (
-    <a class="file-link" href={href} target="_blank" rel="noreferrer" title="View file">
-      <svg viewBox="0 0 24 24" role="img" aria-label="View file">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-        <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
-      </svg>
-    </a>
   );
 }
 
