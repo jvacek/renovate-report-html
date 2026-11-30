@@ -932,6 +932,7 @@ export function HoldBadge({
   if (dashboard) {
     return (
       <a class="badge held-back" href={dashboard} title={`${what}${title}`} target="_blank" rel="noreferrer">
+        <Icon name="dashboard" />
         {label}
       </a>
     );

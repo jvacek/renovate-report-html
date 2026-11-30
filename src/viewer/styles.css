@@ -805,6 +805,19 @@ details.menu-picker[open] > summary::after {
   white-space: nowrap;
 }
 
+/* Waiting for approval: links to the dependency dashboard, so it reads as a link. */
+a.badge.held-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  color: var(--link);
+}
+
+a.badge.held-back:hover {
+  text-decoration: none;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
 .badge.level-info {
   color: var(--info-fg);
 }
