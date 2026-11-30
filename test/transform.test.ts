@@ -222,6 +222,9 @@ describe("summarize", () => {
     const summary = summarize(lookupData());
     expect(summary).toMatchObject({ repositories: 5, deps: 495, problems: 6 });
     expect(summary.updatesByType).toEqual({ major: 45, minor: 24, patch: 24 });
+    expect(summary.updates).toBe(93);
+    expect(summary.skipped).toBe(Object.values(summary.skippedByReason).reduce((a, b) => a + b, 0));
+    expect(summary.oldestAgeInDays).toBeGreaterThan(0);
     expect(summary.skippedByReason).toMatchObject({
       disabled: 194,
       "unspecified-version": 52,

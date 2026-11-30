@@ -6,9 +6,7 @@ import { BarList, ProblemCount, plural, Stat, UPDATE_TYPE_ORDER, UpdateBadge } f
 import { href } from "../router.ts";
 
 export function Overview({ data, summary }: { data: ReportData; summary: Summary }) {
-  const pending = Object.values(summary.updatesByType).reduce((a, b) => a + b, 0);
   const reposWithProblems = data.repositories.filter((r) => r.problems.length > 0);
-  const skipped = Object.values(summary.skippedByReason).reduce((a, b) => a + b, 0);
   const openChanges = allOpenChanges(data.repositories).length;
   const heldBack = allHeldBackChanges(data.repositories).length;
   const terms = changeTerms(data.repositories[0]?.platform);
@@ -20,8 +18,8 @@ export function Overview({ data, summary }: { data: ReportData; summary: Summary
         <Stat label="Repositories" value={<a href={href.repos()}>{summary.repositories}</a>} />
         <Stat label="Dependencies" value={summary.deps} />
         <Stat label="Dependencies with updates" value={summary.depsWithUpdates} />
-        <Stat label="Pending updates" value={pending} />
-        <Stat label="Skipped" value={<a href={href.skipped({ includeConfigured: true })}>{skipped}</a>} />
+        <Stat label="Pending updates" value={summary.updates} />
+        <Stat label="Skipped" value={<a href={href.skipped({ includeConfigured: true })}>{summary.skipped}</a>} />
         {openChanges > 0 && <Stat label={`Open ${terms.short}s`} value={<a href={href.changes()}>{openChanges}</a>} />}
         {heldBack > 0 && <Stat label="Held back" value={<a href={href.changes()}>{heldBack}</a>} />}
         <Stat

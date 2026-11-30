@@ -44,31 +44,55 @@ export function countsBySlot(counts: Record<string, number>): Record<string, num
   return bySlot;
 }
 
-export interface Summary {
-  repositories: number;
+/** Dependency counts across a set of repositories. */
+export interface DepStats {
   deps: number;
   depsWithUpdates: number;
+  updates: number;
   updatesByType: Record<string, number>;
+  skipped: number;
   skippedByReason: Record<string, number>;
+  /** Age of the oldest version in use. */
+  oldestAgeInDays?: number;
+}
+
+export function depStats(repos: Repository[]): DepStats {
+  const stats: DepStats = {
+    deps: 0,
+    depsWithUpdates: 0,
+    updates: 0,
+    updatesByType: {},
+    skipped: 0,
+    skippedByReason: {},
+  };
+  for (const { dep } of allDeps(repos)) {
+    stats.deps++;
+    if (dep.updates.length > 0) stats.depsWithUpdates++;
+    stats.updates += dep.updates.length;
+    for (const update of dep.updates) increment(stats.updatesByType, updateTypeOf(update));
+    if (dep.skipReason) {
+      stats.skipped++;
+      increment(stats.skippedByReason, dep.skipReason);
+    }
+    const age = dep.currentVersionAgeInDays;
+    if (age !== undefined && (stats.oldestAgeInDays === undefined || age > stats.oldestAgeInDays)) {
+      stats.oldestAgeInDays = age;
+    }
+  }
+  return stats;
+}
+
+export interface Summary extends DepStats {
+  repositories: number;
   problems: number;
 }
 
 export function summarize(data: ReportData): Summary {
-  const summary: Summary = {
+  return {
+    ...depStats(data.repositories),
     repositories: data.repositories.length,
-    deps: 0,
-    depsWithUpdates: 0,
-    updatesByType: {},
-    skippedByReason: {},
     problems: data.problems.length + data.repositories.reduce((n, r) => n + r.problems.length, 0),
   };
-  for (const { dep } of allDeps(data.repositories)) {
-    summary.deps++;
-    if (dep.updates.length > 0) summary.depsWithUpdates++;
-    for (const update of dep.updates) increment(summary.updatesByType, updateTypeOf(update));
-    if (dep.skipReason) increment(summary.skippedByReason, dep.skipReason);
-  }
-  return summary;
 }
 
 /** Add `by` to the count at `key`. */

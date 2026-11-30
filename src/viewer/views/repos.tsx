@@ -3,7 +3,7 @@ import { hasOpenChanges, openChanges } from "../../report/changes.ts";
 import type { ReportData, Repository } from "../../report/data.ts";
 import { buildFolderTree, type Folder } from "../../report/groups.ts";
 import { changeTerms, splitRepoName } from "../../report/platform.ts";
-import { allDeps, updateTypeOf } from "../../report/stats.ts";
+import { type DepStats, depStats } from "../../report/stats.ts";
 import {
   Age,
   ageInfo,
@@ -23,57 +23,30 @@ import { GroupCell, type RepoView, RepoViewToggle, useRepoView } from "../repo-v
 import { href, NO_SEARCH_FILTER, type SearchFilter } from "../router.ts";
 import { Toolbar, useFilter } from "../toolbar.tsx";
 
+interface Stats extends DepStats {
+  problems: number;
+  openChanges: number;
+  libYears?: number;
+}
+
 /** One repository, or a group folder with the totals of every repository below it. */
-interface RepoRow {
+interface RepoRow extends Stats {
   /** The repository name, or the group path for folders. */
   key: string;
   /** What the Repository column shows and sorts by. */
   label: string;
   repo?: Repository;
   folder?: { path: string; children: RepoRow[]; first: Repository };
-  problems: number;
-  deps: number;
-  outdated: number;
-  skippedByReason: Record<string, number>;
-  skipped: number;
-  updatesByType: Record<string, number>;
-  updates: number;
-  openChanges: number;
-  oldestAge?: number;
-  libYears?: number;
 }
-
-type Stats = Omit<RepoRow, "key" | "label" | "repo" | "folder">;
 
 function statsOf(repos: Repository[]): Stats {
   const libYears = repos.flatMap((repo) => (repo.libYears === undefined ? [] : [repo.libYears]));
-  const row: Stats = {
+  return {
+    ...depStats(repos),
     problems: repos.reduce((sum, repo) => sum + repo.problems.length, 0),
-    deps: 0,
-    outdated: 0,
-    skippedByReason: {},
-    skipped: 0,
-    updatesByType: {},
-    updates: 0,
     openChanges: repos.reduce((sum, repo) => sum + openChanges(repo).length, 0),
     libYears: libYears.length ? libYears.reduce((a, b) => a + b, 0) : undefined,
   };
-  for (const { dep } of allDeps(repos)) {
-    row.deps++;
-    if (dep.updates.length > 0) row.outdated++;
-    if (dep.skipReason) {
-      row.skipped++;
-      row.skippedByReason[dep.skipReason] = (row.skippedByReason[dep.skipReason] ?? 0) + 1;
-    }
-    for (const update of dep.updates) {
-      const type = updateTypeOf(update);
-      row.updatesByType[type] = (row.updatesByType[type] ?? 0) + 1;
-      row.updates++;
-    }
-    const age = dep.currentVersionAgeInDays;
-    if (age !== undefined && (row.oldestAge === undefined || age > row.oldestAge)) row.oldestAge = age;
-  }
-  return row;
 }
 
 function repoRow(repo: Repository, label: string): RepoRow {
@@ -142,8 +115,8 @@ function columnsFor(updateTypes: string[], data: ReportData, view: RepoView, cha
       label: "Outdated",
       class: "num",
       descFirst: true,
-      sort: (r) => r.outdated,
-      render: (r) => <Count value={r.outdated} />,
+      sort: (r) => r.depsWithUpdates,
+      render: (r) => <Count value={r.depsWithUpdates} />,
     },
     {
       label: "Skipped",
@@ -178,8 +151,8 @@ function columnsFor(updateTypes: string[], data: ReportData, view: RepoView, cha
       info: ageInfo,
       class: "num",
       descFirst: true,
-      sort: (r) => r.oldestAge,
-      render: (r) => <Age days={r.oldestAge} />,
+      sort: (r) => r.oldestAgeInDays,
+      render: (r) => <Age days={r.oldestAgeInDays} />,
     },
     {
       label: "Libyears",
@@ -201,7 +174,10 @@ export function ReposView({ data, filter }: { data: ReportData; filter: SearchFi
   const nested = repositories.some((repo) => repo.name.includes("/"));
   const [activeView, setView] = useRepoView(nested);
   // One slot per update type that occurs anywhere, so counts line up across rows.
-  const updateTypes = useMemo(() => orderUpdateTypes(Object.keys(statsOf(repositories).updatesByType)), [repositories]);
+  const updateTypes = useMemo(
+    () => orderUpdateTypes(Object.keys(depStats(repositories).updatesByType)),
+    [repositories],
+  );
   const columns = useMemo(
     () =>
       columnsFor(
