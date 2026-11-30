@@ -4,6 +4,7 @@ import { parseReport } from "../src/report/schema.ts";
 import {
   allDeps,
   countsBySlot,
+  countValues,
   isBehind,
   newestInUse,
   packageIndex,
@@ -325,5 +326,15 @@ describe("update type slots", () => {
 
   it("adds up housekeeping counts under other", () => {
     expect(countsBySlot({ major: 2, pin: 1, bump: 3, rollback: 1 })).toEqual({ major: 2, other: 4, rollback: 1 });
+  });
+});
+
+describe("countValues", () => {
+  it("counts each value, most common first, ties A to Z", () => {
+    expect(countValues(["npm", "docker", "npm", "maven", "docker", "npm"])).toEqual([
+      { value: "npm", count: 3 },
+      { value: "docker", count: 2 },
+      { value: "maven", count: 1 },
+    ]);
   });
 });

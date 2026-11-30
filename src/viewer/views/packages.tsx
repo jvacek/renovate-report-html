@@ -1,19 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { type PackageUsage, type VersionCount, versionCounts } from "../../report/stats.ts";
-import {
-  Age,
-  ageInfo,
-  ClearFilters,
-  type Column,
-  Count,
-  DepName,
-  FilterPicker,
-  SortableTable,
-} from "../components.tsx";
+import { useMemo } from "preact/hooks";
+import { countValues, type PackageUsage, type VersionCount, versionCounts } from "../../report/stats.ts";
+import { Age, ageInfo, type Column, Count, DepName, FilterPicker, SortableTable } from "../components.tsx";
 import { DatasourceIcon } from "../datasource-icon.tsx";
-import { href, type PackageFilter, replaceHash } from "../router.ts";
-
-const SEARCH_DELAY_MS = 300;
+import { href, NO_PACKAGE_FILTER, type PackageFilter } from "../router.ts";
+import { Toolbar, useFilter } from "../toolbar.tsx";
 
 interface PackageRow {
   usage: PackageUsage;
@@ -111,37 +101,13 @@ const columns: Column<PackageRow>[] = [
 
 export function PackagesView({ packages, filter }: { packages: PackageUsage[]; filter: PackageFilter }) {
   const rows = useMemo(() => packages.map((usage) => ({ usage, versions: versionCounts(usage) })), [packages]);
-  const datasourceCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const p of packages) counts.set(p.datasource ?? "unknown", (counts.get(p.datasource ?? "unknown") ?? 0) + 1);
-    // Alphabetical, so a datasource is easy to find; "unknown" goes last.
-    return [...counts].sort(
-      (a, b) => Number(a[0] === "unknown") - Number(b[0] === "unknown") || a[0].localeCompare(b[0]),
-    );
-  }, [packages]);
-
-  // The search filters as you type, but the hash follows only once typing pauses: Safari throws
-  // when a page calls history.replaceState more than 100 times in 30 seconds.
-  const [query, setQuery] = useState(filter.query);
-  const pending = useRef<number | undefined>(undefined);
-  // Follow the hash when it changes from outside, such as the back button.
-  useEffect(() => setQuery(filter.query), [filter.query]);
-  // Leaving the page drops a pending update, so it can't pull the user back here.
-  useEffect(() => () => clearTimeout(pending.current), []);
-  const update = (next: Partial<PackageFilter>) => {
-    clearTimeout(pending.current);
-    replaceHash(href.packages({ ...filter, query, ...next }));
-  };
-  const search = (value: string) => {
-    setQuery(value);
-    clearTimeout(pending.current);
-    pending.current = window.setTimeout(() => update({ query: value }), SEARCH_DELAY_MS);
-  };
-
+  const datasourceOptions = useMemo(() => countValues(packages.map((p) => p.datasource ?? "unknown")), [packages]);
+  const f = useFilter(filter, href.packages, NO_PACKAGE_FILTER);
+  const { query, datasources } = f.current;
   const needle = query.trim().toLowerCase();
   const filtered = rows.filter(
     ({ usage }) =>
-      (filter.datasources.length === 0 || filter.datasources.includes(usage.datasource ?? "unknown")) &&
+      (datasources.length === 0 || datasources.includes(usage.datasource ?? "unknown")) &&
       (!needle || usage.name.toLowerCase().includes(needle)),
   );
 
@@ -149,46 +115,23 @@ export function PackagesView({ packages, filter }: { packages: PackageUsage[]; f
     <>
       <h1>Packages</h1>
       <p class="muted">Every package across all repositories, with the versions each repository is on.</p>
-      <div class="toolbar">
-        <input
-          type="search"
-          placeholder="Search packages"
-          value={query}
-          onInput={(e) => search(e.currentTarget.value)}
-          aria-label="Search packages"
-          // biome-ignore lint/a11y/noAutofocus: search is the point of this page
-          autoFocus
+      <Toolbar filter={f} placeholder="Filter packages" shown={filtered.length} total={packages.length} autoFocus>
+        <FilterPicker
+          label="Datasource"
+          options={datasourceOptions.map((o) => ({
+            ...o,
+            icon: <DatasourceIcon datasource={o.value === "unknown" ? undefined : o.value} />,
+          }))}
+          selected={datasources}
+          onChange={(datasources) => f.update({ datasources })}
         />
-        <span class="muted">
-          {filtered.length} of {packages.length}
-        </span>
-        <div class="toolbar-end">
-          {(query.trim() || filter.datasources.length > 0) && (
-            <ClearFilters
-              onClear={() => {
-                setQuery("");
-                update({ query: "", datasources: [] });
-              }}
-            />
-          )}
-          <FilterPicker
-            label="Datasource"
-            options={datasourceCounts.map(([ds, count]) => ({
-              value: ds,
-              count,
-              icon: <DatasourceIcon datasource={ds === "unknown" ? undefined : ds} />,
-            }))}
-            selected={filter.datasources}
-            onChange={(datasources) => update({ datasources })}
-          />
-        </div>
-      </div>
+      </Toolbar>
       <SortableTable
         columns={columns}
         rows={filtered}
         rowKey={(r) => r.usage.id}
         initialSort={{ column: 2, desc: true }}
-        empty="No packages match this search."
+        empty="No packages match this filter."
       />
     </>
   );

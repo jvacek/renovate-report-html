@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { href, parseHash } from "../src/viewer/router.ts";
+import { NO_SKIPPED_FILTER } from "../src/report/skipped.ts";
+import { href, isFiltered, NO_PACKAGE_FILTER, parseHash } from "../src/viewer/router.ts";
 
 describe("router", () => {
   it.each([
@@ -40,6 +41,16 @@ describe("router", () => {
 
   it("round-trips GitLab nested group paths", () => {
     expect(parseHash(href.repo("group/sub/project"))).toEqual({ name: "repo", repo: "group/sub/project" });
+  });
+
+  it("tells a filter apart from no filter", () => {
+    expect(isFiltered({ ...NO_SKIPPED_FILTER, query: "  " }, NO_SKIPPED_FILTER)).toBe(false);
+    expect(isFiltered({ ...NO_SKIPPED_FILTER, query: "a" }, NO_SKIPPED_FILTER)).toBe(true);
+    expect(isFiltered({ ...NO_SKIPPED_FILTER, managers: ["npm"] }, NO_SKIPPED_FILTER)).toBe(true);
+    expect(isFiltered({ ...NO_SKIPPED_FILTER, includeConfigured: true }, NO_SKIPPED_FILTER)).toBe(true);
+    // Extra route fields, such as the route name, are not part of the filter.
+    const route = { name: "packages", ...NO_PACKAGE_FILTER };
+    expect(isFiltered(route, NO_PACKAGE_FILTER)).toBe(false);
   });
 
   it("links to the plain packages page without a filter", () => {

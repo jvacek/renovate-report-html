@@ -16,7 +16,7 @@ Renovate `reportType=file` JSON in, one self-contained `index.html` out. Scripts
 - **CI:** pin actions to commit SHAs and give each job only the permissions it needs.
 - **User-facing copy:** plain wording, no em-dashes.
 - **Changelog:** a change people using the report would notice gets a line under `## Unreleased` in `CHANGELOG.md`, in the same commit. Keep it as short as possible: one line, a few words, saying what changed for them. No how, no why, no "so that". For example "Icons for buttons at the top of drill-down pages". Releases take their notes from it (RELEASING.md).
-- **Toolbars:** search box first, then its match count. Filters and view controls go in `.toolbar-end` in the same `.toolbar`, so they sit right-aligned next to the search and never on a row of their own. A filter with more than one value is a `FilterPicker` dropdown, not a row of chips. `ClearFilters` goes first in `.toolbar-end`, so controls don't shift when it appears.
+- **Toolbars:** build them with `Toolbar` and `useFilter` (`src/viewer/toolbar.tsx`). It lays out search box, match count, "Clear filters", then the filters and view controls you pass as children, and keeps the filter in the hash (add its params in `router.ts`). Placeholders start with "Filter". A filter with more than one value is a `FilterPicker` dropdown, not a row of chips, with options from `countValues`.
 
 ## Done means
 

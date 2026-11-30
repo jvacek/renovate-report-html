@@ -13,13 +13,28 @@ export type Route =
   | { name: "changes" }
   | { name: "notFound"; path: string };
 
-export interface PackageFilter {
+/** What a page's toolbar filters by. Each page keeps it in the hash, so links and the back button keep it. */
+export interface SearchFilter {
   query: string;
+}
+
+export interface PackageFilter extends SearchFilter {
   /** Datasources to show; empty means all. */
   datasources: string[];
 }
 
-const NO_FILTER: PackageFilter = { query: "", datasources: [] };
+export const NO_PACKAGE_FILTER: PackageFilter = { query: "", datasources: [] };
+
+/** Whether `filter` differs from `none`, its unfiltered state. A blank query counts as none. */
+export function isFiltered<F extends SearchFilter>(filter: F, none: F): boolean {
+  return Object.keys(none).some((key) => {
+    const value = filter[key as keyof F];
+    const empty = none[key as keyof F];
+    if (key === "query") return filter.query.trim() !== none.query.trim();
+    if (Array.isArray(value) && Array.isArray(empty)) return value.join(",") !== empty.join(",");
+    return value !== empty;
+  });
+}
 
 /** Undefined for a malformed escape such as `%E0`, which a hand-edited or truncated link can have. */
 function decode(text: string): string | undefined {
@@ -50,7 +65,7 @@ export function parseHash(hash: string): Route {
         datasources: list(params, "ds"),
       };
     case "package":
-      return param ? { name: "package", id: param } : { name: "packages", ...NO_FILTER };
+      return param ? { name: "package", id: param } : { name: "packages", ...NO_PACKAGE_FILTER };
     case "skipped":
       return {
         name: "skipped",
@@ -81,7 +96,8 @@ export const href = {
   overview: () => "#/",
   repos: () => "#/repos",
   repo: (name: string) => `#/repo/${encodeURIComponent(name)}`,
-  packages: ({ query, datasources }: PackageFilter = NO_FILTER) => {
+  packages: (filter: Partial<PackageFilter> = {}) => {
+    const { query, datasources } = { ...NO_PACKAGE_FILTER, ...filter };
     const params = new URLSearchParams();
     if (query) params.set("q", query);
     if (datasources.length) params.set("ds", datasources.join(","));
@@ -108,7 +124,7 @@ export function useRoute(): Route {
     const onChange = () => {
       const next = parseHash(location.hash);
       setRoute((prev) => {
-        // Typing in the package search updates the hash; don't jump to the top for that.
+        // Filtering updates the hash; don't jump to the top for that.
         if (prev.name !== next.name) window.scrollTo(0, 0);
         return next;
       });
@@ -119,7 +135,7 @@ export function useRoute(): Route {
   return route;
 }
 
-/** Update the hash without adding a history entry (used for search-as-you-type). */
+/** Update the hash without adding a history entry (used for filters, so typing doesn't fill the history). */
 export function replaceHash(hash: string): void {
   try {
     history.replaceState(null, "", hash);

@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useMemo } from "preact/hooks";
 import type { ReportData } from "../../report/data.ts";
 import { platformLinks } from "../../report/platform.ts";
 import {
@@ -12,9 +12,8 @@ import {
   skipMatrix,
   skippedDeps,
 } from "../../report/skipped.ts";
-import { packageId } from "../../report/stats.ts";
+import { countValues, packageId } from "../../report/stats.ts";
 import {
-  ClearFilters,
   type Column,
   Count,
   CurrentVersion,
@@ -29,9 +28,8 @@ import {
   skipReasonsInfo,
 } from "../components.tsx";
 import { DatasourceIcon } from "../datasource-icon.tsx";
-import { href, replaceHash } from "../router.ts";
-
-const SEARCH_DELAY_MS = 300;
+import { href } from "../router.ts";
+import { Toolbar, useFilter } from "../toolbar.tsx";
 
 function columns(
   report: ReportData,
@@ -77,14 +75,6 @@ function columns(
   ];
 }
 
-const optionCounts = (values: string[]) => {
-  const counts = new Map<string, number>();
-  for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
-  return [...counts]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .map(([value, count]) => ({ value, count }));
-};
-
 export function SkippedView({ data, filter }: { data: ReportData; filter: SkippedFilter }) {
   const all = useMemo(() => skippedDeps(data.repositories), [data]);
   const fileUrl = useMemo(() => {
@@ -94,7 +84,7 @@ export function SkippedView({ data, filter }: { data: ReportData; filter: Skippe
       return repo && platformLinks(repo, data.platformUrl)?.file(ref.packageFile, repo.defaultBranch);
     };
   }, [data]);
-  const reasonOptions = useMemo(() => optionCounts(all.map((r) => r.dep.skipReason)), [all]);
+  const reasonOptions = useMemo(() => countValues(all.map((r) => r.dep.skipReason)), [all]);
   const tableColumns = useMemo(
     () =>
       columns(
@@ -109,26 +99,8 @@ export function SkippedView({ data, filter }: { data: ReportData; filter: Skippe
     return (manager: string) => <DatasourceIcon datasource={datasources.get(manager) || undefined} />;
   }, [data]);
 
-  // Same as the packages page: filter as you type, follow the hash once typing pauses.
-  const [query, setQuery] = useState(filter.query);
-  const pending = useRef<number | undefined>(undefined);
-  useEffect(() => setQuery(filter.query), [filter.query]);
-  useEffect(() => () => clearTimeout(pending.current), []);
-  const update = (next: Partial<SkippedFilter>) => {
-    clearTimeout(pending.current);
-    replaceHash(href.skipped({ ...filter, query, ...next }));
-  };
-  const search = (value: string) => {
-    setQuery(value);
-    clearTimeout(pending.current);
-    pending.current = window.setTimeout(() => update({ query: value }), SEARCH_DELAY_MS);
-  };
-
-  const current = { ...filter, query };
-  const filtering =
-    Boolean(query.trim()) ||
-    filter.includeConfigured ||
-    [filter.reasons, filter.managers, filter.repos].some((list) => list.length > 0);
+  const f = useFilter(filter, href.skipped, NO_SKIPPED_FILTER);
+  const current = f.current;
   const shown = all.filter((ref) => matchesSkipped(ref, current));
   // The matrix shows the same scope as the table, but across every reason and manager.
   const matrix = skipMatrix(all.filter((ref) => matchesSkipped(ref, { ...current, reasons: [], managers: [] })));
@@ -144,57 +116,44 @@ export function SkippedView({ data, filter }: { data: ReportData; filter: Skippe
         <EmptyState>Renovate skipped no dependencies.</EmptyState>
       ) : (
         <>
-          <SkipMatrixTable matrix={matrix} filter={filter} iconOf={iconOf} />
-          <div class="toolbar toolbar-crowded">
-            <input
-              type="search"
-              placeholder="Search name, value, file or repository"
-              value={query}
-              onInput={(e) => search(e.currentTarget.value)}
-              aria-label="Search skipped dependencies"
-            />
-            <span class="muted">
-              {shown.length} of {all.length}
-            </span>
-            <div class="toolbar-end">
-              {filtering && (
-                <ClearFilters
-                  onClear={() => {
-                    setQuery("");
-                    update(NO_SKIPPED_FILTER);
-                  }}
+          <SkipMatrixTable matrix={matrix} filter={current} iconOf={iconOf} />
+          <Toolbar
+            filter={f}
+            placeholder="Filter by name, value, file or repository"
+            label="Filter skipped dependencies"
+            shown={shown.length}
+            total={all.length}
+            crowded
+          >
+            {configuredCount > 0 && current.reasons.length === 0 && (
+              <label class="filter-chip" title="Skipped because the config disables or ignores them">
+                <input
+                  type="checkbox"
+                  checked={current.includeConfigured}
+                  onChange={(e) => f.update({ includeConfigured: e.currentTarget.checked })}
                 />
-              )}
-              {configuredCount > 0 && filter.reasons.length === 0 && (
-                <label class="filter-chip" title="Skipped because the config disables or ignores them">
-                  <input
-                    type="checkbox"
-                    checked={filter.includeConfigured}
-                    onChange={(e) => update({ includeConfigured: e.currentTarget.checked })}
-                  />
-                  Disabled or ignored <span class="count">{configuredCount}</span>
-                </label>
-              )}
-              <FilterPicker
-                label="Reason"
-                options={reasonOptions}
-                selected={filter.reasons}
-                onChange={(reasons) => update({ reasons })}
-              />
-              <FilterPicker
-                label="Manager"
-                options={optionCounts(all.map((r) => r.manager)).map((o) => ({ ...o, icon: iconOf(o.value) }))}
-                selected={filter.managers}
-                onChange={(managers) => update({ managers })}
-              />
-              <FilterPicker
-                label="Repository"
-                options={optionCounts(all.map((r) => r.repo))}
-                selected={filter.repos}
-                onChange={(repos) => update({ repos })}
-              />
-            </div>
-          </div>
+                Disabled or ignored <span class="count">{configuredCount}</span>
+              </label>
+            )}
+            <FilterPicker
+              label="Reason"
+              options={reasonOptions}
+              selected={current.reasons}
+              onChange={(reasons) => f.update({ reasons })}
+            />
+            <FilterPicker
+              label="Manager"
+              options={countValues(all.map((r) => r.manager)).map((o) => ({ ...o, icon: iconOf(o.value) }))}
+              selected={current.managers}
+              onChange={(managers) => f.update({ managers })}
+            />
+            <FilterPicker
+              label="Repository"
+              options={countValues(all.map((r) => r.repo))}
+              selected={current.repos}
+              onChange={(repos) => f.update({ repos })}
+            />
+          </Toolbar>
           <SortableTable
             columns={tableColumns}
             rows={shown}

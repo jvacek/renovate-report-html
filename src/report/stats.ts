@@ -191,3 +191,12 @@ export function versionCounts(usage: PackageUsage): VersionCount[] {
   }
   return counts;
 }
+
+/** How often each value occurs, most common first, then A to Z: the options of a filter menu. */
+export function countValues(values: Iterable<string>): { value: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  return [...counts]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([value, count]) => ({ value, count }));
+}
