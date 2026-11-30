@@ -40,10 +40,7 @@ export function updateTypeSlot(type: string): string {
 /** Counts per update type, regrouped by slot. */
 export function countsBySlot(counts: Record<string, number>): Record<string, number> {
   const bySlot: Record<string, number> = {};
-  for (const [type, n] of Object.entries(counts)) {
-    const slot = updateTypeSlot(type);
-    bySlot[slot] = (bySlot[slot] ?? 0) + n;
-  }
+  for (const [type, n] of Object.entries(counts)) increment(bySlot, updateTypeSlot(type), n);
   return bySlot;
 }
 
@@ -74,8 +71,9 @@ export function summarize(data: ReportData): Summary {
   return summary;
 }
 
-function increment(counts: Record<string, number>, key: string): void {
-  counts[key] = (counts[key] ?? 0) + 1;
+/** Add `by` to the count at `key`. */
+export function increment(counts: Record<string, number>, key: string, by = 1): void {
+  counts[key] = (counts[key] ?? 0) + by;
 }
 
 export interface PackageUsage {

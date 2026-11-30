@@ -3,6 +3,7 @@ import { allHeldBackChanges, allOpenChanges, upgradesByType } from "../../report
 import type { Branch, ReportData, Repository } from "../../report/data.ts";
 import { buildFolderTree, type Folder } from "../../report/groups.ts";
 import { changeTerms, splitRepoName } from "../../report/platform.ts";
+import { increment } from "../../report/stats.ts";
 import {
   type Column,
   changeColumns,
@@ -51,9 +52,7 @@ function folderRows<T extends Change>(folder: Folder<T>): Row<T>[] {
       const all = changes(sub);
       const updatesByType: Record<string, number> = {};
       for (const change of all) {
-        for (const [type, n] of Object.entries(upgradesByType(change.branch))) {
-          updatesByType[type] = (updatesByType[type] ?? 0) + n;
-        }
+        for (const [type, n] of Object.entries(upgradesByType(change.branch))) increment(updatesByType, type, n);
       }
       return {
         key: sub.path,

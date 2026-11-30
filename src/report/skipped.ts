@@ -1,6 +1,6 @@
 /** Skipped dependencies across repositories, for tracking down where skips come from. */
 import type { Repository } from "./data.ts";
-import { allDeps, type DepRef } from "./stats.ts";
+import { allDeps, countValues, type DepRef } from "./stats.ts";
 
 /** Reasons that only mean the config asked for the skip, so they are hidden unless asked for. */
 export const CONFIGURED_SKIP_REASONS = ["disabled", "ignored", "package-rules"];
@@ -109,22 +109,16 @@ export interface SkipMatrix {
 
 /** Skip counts by manager and reason. */
 export function skipMatrix(refs: SkippedDep[]): SkipMatrix {
-  const cells = new Map<string, number>();
-  const byManager = new Map<string, number>();
-  const byReason = new Map<string, number>();
-  const bump = (map: Map<string, number>, key: string) => map.set(key, (map.get(key) ?? 0) + 1);
-  for (const { manager, dep } of refs) {
-    bump(cells, `${manager}\0${dep.skipReason}`);
-    bump(byManager, manager);
-    bump(byReason, dep.skipReason);
-  }
-  const ranked = (map: Map<string, number>) =>
-    [...map].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([key]) => key);
+  const cellKey = (manager: string, reason: string) => `${manager}\0${reason}`;
+  const asMap = (counts: { value: string; count: number }[]) => new Map(counts.map((c) => [c.value, c.count]));
+  const managers = countValues(refs.map((r) => r.manager));
+  const totals = asMap(managers);
+  const cells = asMap(countValues(refs.map((r) => cellKey(r.manager, r.dep.skipReason))));
   return {
-    managers: ranked(byManager),
-    reasons: ranked(byReason),
-    count: (manager, reason) => cells.get(`${manager}\0${reason}`) ?? 0,
-    managerTotal: (manager) => byManager.get(manager) ?? 0,
+    managers: managers.map((m) => m.value),
+    reasons: countValues(refs.map((r) => r.dep.skipReason)).map((r) => r.value),
+    count: (manager, reason) => cells.get(cellKey(manager, reason)) ?? 0,
+    managerTotal: (manager) => totals.get(manager) ?? 0,
     max: Math.max(0, ...cells.values()),
   };
 }
@@ -159,19 +153,17 @@ const MANAGER_DATASOURCES: Record<string, string> = {
  * no datasource.
  */
 export function managerDatasources(repos: Repository[]): Map<string, string> {
-  const counts = new Map<string, Map<string, number>>();
+  const byManager = new Map<string, string[]>();
   for (const { manager, dep } of allDeps(repos)) {
     if (!dep.datasource) continue;
-    const byDatasource = counts.get(manager) ?? new Map<string, number>();
-    byDatasource.set(dep.datasource, (byDatasource.get(dep.datasource) ?? 0) + 1);
-    counts.set(manager, byDatasource);
+    const datasources = byManager.get(manager);
+    if (datasources) datasources.push(dep.datasource);
+    else byManager.set(manager, [dep.datasource]);
   }
   return new Map(
-    [...counts].map(([manager, byDatasource]) => [
+    [...byManager].map(([manager, datasources]) => [
       manager,
-      MANAGER_DATASOURCES[manager] ??
-        [...byDatasource].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ??
-        "",
+      MANAGER_DATASOURCES[manager] ?? countValues(datasources)[0]?.value ?? "",
     ]),
   );
 }

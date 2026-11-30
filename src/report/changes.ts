@@ -3,7 +3,7 @@
  * ones, and the ones held back from opening by a limit or by dependency dashboard approval.
  */
 import type { Branch, Repository } from "./data.ts";
-import { type DepRef, packageId } from "./stats.ts";
+import { type DepRef, increment, packageId } from "./stats.ts";
 
 export interface OpenChange {
   repo: Repository;
@@ -93,10 +93,7 @@ export function heldBackChanges(repo: Repository): HeldBackChange[] {
 /** How many of a branch's upgrades are of each update type. */
 export function upgradesByType(branch: Branch): Record<string, number> {
   const counts: Record<string, number> = {};
-  for (const upgrade of branch.upgrades) {
-    const type = upgrade.updateType ?? "unknown";
-    counts[type] = (counts[type] ?? 0) + 1;
-  }
+  for (const upgrade of branch.upgrades) increment(counts, upgrade.updateType ?? "unknown");
   return counts;
 }
 
