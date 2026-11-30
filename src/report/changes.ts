@@ -1,6 +1,6 @@
 /**
  * Renovate pull or merge requests, from the branch data of a full (non-lookup) run: the open
- * ones, and the ones a limit held back from opening.
+ * ones, and the ones held back from opening by a limit or by dependency dashboard approval.
  */
 import type { Branch, Repository } from "./data.ts";
 import { type DepRef, packageId } from "./stats.ts";
@@ -10,29 +10,33 @@ export interface OpenChange {
   branch: Branch & { prNo: number };
 }
 
-/** The Renovate limit that held a change back: concurrent branches, PRs (concurrent or hourly), or commits. */
-export type Limit = "branch" | "pr" | "commit-hourly" | "commit-per-run";
+/**
+ * Why Renovate held a change back: one of its limits (concurrent branches, PRs (concurrent or
+ * hourly), or commits), or `dependencyDashboardApproval` waiting for a tick on the dashboard.
+ */
+export type HoldReason = "branch" | "pr" | "commit-hourly" | "commit-per-run" | "approval";
 
-/** A change Renovate wants to make but has not opened a PR for, because it hit a limit. */
+/** A change Renovate wants to make but has not opened a PR for. */
 export interface HeldBackChange {
   repo: Repository;
   branch: Branch;
-  limit: Limit;
+  reason: HoldReason;
 }
 
-const LIMIT_RESULTS: Record<string, Limit> = {
+const HOLD_RESULTS: Record<string, HoldReason> = {
   "branch-limit-reached": "branch",
   "pr-limit-reached": "pr",
   "commit-hourly-limit-reached": "commit-hourly",
   "commit-per-run-limit-reached": "commit-per-run",
+  "needs-approval": "approval",
 };
 
 /**
- * How to name a limit, with `term` for what the platform calls a PR ("PR" or "MR"), and a
+ * How to name a hold reason, with `term` for what the platform calls a PR ("PR" or "MR"), and a
  * tooltip naming the Renovate settings behind it.
  */
-export function describeLimit(limit: Limit, term: string): { label: string; title: string } {
-  switch (limit) {
+export function describeHold(reason: HoldReason, term: string): { label: string; title: string } {
+  switch (reason) {
     case "branch":
       return {
         label: "branch limit",
@@ -50,6 +54,11 @@ export function describeLimit(limit: Limit, term: string): { label: string; titl
       };
     case "commit-per-run":
       return { label: "commits per run limit", title: "Renovate made as many commits as it may in one run." };
+    case "approval":
+      return {
+        label: "needs approval",
+        title: `dependencyDashboardApproval is on for this update: tick it on the dependency dashboard to open the ${term}.`,
+      };
   }
 }
 
@@ -63,11 +72,11 @@ export function isOpenChange(branch: Branch): branch is Branch & { prNo: number 
 }
 
 /**
- * The limit that kept Renovate from opening a PR for this branch. Commit limits can also hit a
- * branch whose PR is already open; that one is open, not held back.
+ * What kept Renovate from opening a PR for this branch. Commit limits can also hit a branch
+ * whose PR is already open; that one is open, not held back.
  */
-export function heldBackBy(branch: Branch): Limit | undefined {
-  return typeof branch.prNo === "number" ? undefined : LIMIT_RESULTS[branch.result ?? ""];
+export function heldBackBy(branch: Branch): HoldReason | undefined {
+  return typeof branch.prNo === "number" ? undefined : HOLD_RESULTS[branch.result ?? ""];
 }
 
 export function openChanges(repo: Repository): OpenChange[] {
@@ -76,8 +85,8 @@ export function openChanges(repo: Repository): OpenChange[] {
 
 export function heldBackChanges(repo: Repository): HeldBackChange[] {
   return repo.branches.flatMap((branch) => {
-    const limit = heldBackBy(branch);
-    return limit ? [{ repo, branch, limit }] : [];
+    const reason = heldBackBy(branch);
+    return reason ? [{ repo, branch, reason }] : [];
   });
 }
 

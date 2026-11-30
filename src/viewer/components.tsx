@@ -1,9 +1,9 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import { describeLimit, type HeldBackChange, type OpenChange, upgradesByType } from "../report/changes.ts";
+import { describeHold, type HeldBackChange, type OpenChange, upgradesByType } from "../report/changes.ts";
 import type { Branch, Dep, Payload, Problem, ReportData, Repository, Update } from "../report/data.ts";
 import { tokenizeJson } from "../report/json-tokens.ts";
-import { hasIconSlot, platformLinks, repoIcon, splitRepoName } from "../report/platform.ts";
+import { dashboardUrl, hasIconSlot, platformLinks, repoIcon, splitRepoName } from "../report/platform.ts";
 import { countsBySlot, HOUSEKEEPING_UPDATE_TYPES, staleness, updateTypeOf, updateTypeSlot } from "../report/stats.ts";
 import { href } from "./router.ts";
 
@@ -833,7 +833,7 @@ export interface RowChanges<T> {
 
 /**
  * The changes that touch each row: open ones as links, then held back ones as a badge naming the
- * limit. Sorts by the first open one's number.
+ * reason. Sorts by the first open one's number.
  */
 export function changesColumn<T>(label: string, changes: RowChanges<T>): Column<T> {
   return {
@@ -849,17 +849,41 @@ export function changesColumn<T>(label: string, changes: RowChanges<T>): Column<
           </span>
         ))}
         {changes.heldBack(r).map((change) => (
-          <LimitBadge key={change.branch.branchName} change={change} term={changes.term} />
+          <HoldBadge
+            key={change.branch.branchName}
+            change={change}
+            term={changes.term}
+            platformUrl={changes.platformUrl}
+          />
         ))}
       </span>
     ),
   };
 }
 
-/** "branch limit" and the like: why Renovate has not opened a PR for this change yet. */
-export function LimitBadge({ change, term }: { change: HeldBackChange; term: string }) {
-  const { label, title } = describeLimit(change.limit, term);
+/**
+ * "branch limit", "needs approval" and the like: why Renovate has not opened a PR for this change
+ * yet. One waiting for approval links to the dependency dashboard, where it is approved.
+ */
+export function HoldBadge({
+  change,
+  term,
+  platformUrl,
+}: {
+  change: HeldBackChange;
+  term: string;
+  platformUrl?: string;
+}) {
+  const { label, title } = describeHold(change.reason, term);
   const what = change.branch.prTitle ? `${change.branch.prTitle}: not opened yet. ` : "Not opened yet. ";
+  const dashboard = change.reason === "approval" ? dashboardUrl(change.repo, platformUrl) : undefined;
+  if (dashboard) {
+    return (
+      <a class="badge held-back" href={dashboard} title={`${what}${title}`} target="_blank" rel="noreferrer">
+        {label}
+      </a>
+    );
+  }
   return (
     <span class="badge held-back" title={`${what}${title}`}>
       {label}
@@ -868,15 +892,16 @@ export function LimitBadge({ change, term }: { change: HeldBackChange; term: str
 }
 
 /**
- * Columns for a table of changes a limit held back: title, limit, updates and branch.
+ * Columns for a table of held back changes: title, reason, updates and branch.
  * `updateTypes` are the slots of the Updates column (see `changeUpdateTypes`).
  */
 export function heldBackColumns(
   term: string,
   updateTypes: string[],
+  platformUrl?: string,
 ): [
   title: Column<HeldBackChange>,
-  limit: Column<HeldBackChange>,
+  reason: Column<HeldBackChange>,
   updates: Column<HeldBackChange>,
   branch: Column<HeldBackChange>,
 ] {
@@ -884,8 +909,8 @@ export function heldBackColumns(
     { label: "Title", sort: (c) => c.branch.prTitle, render: (c) => c.branch.prTitle },
     {
       label: "Held back by",
-      sort: (c) => describeLimit(c.limit, term).label,
-      render: (c) => <LimitBadge change={c} term={term} />,
+      sort: (c) => describeHold(c.reason, term).label,
+      render: (c) => <HoldBadge change={c} term={term} platformUrl={platformUrl} />,
     },
     updatesColumn(updateTypes),
     branchColumn(),

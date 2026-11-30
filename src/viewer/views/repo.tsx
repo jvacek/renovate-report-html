@@ -193,13 +193,14 @@ export function RepoView({
               />
               {heldBack.length > 0 && (
                 <>
-                  <h3>Held back by limits</h3>
+                  <h3>Held back</h3>
                   <p class="muted">
-                    Renovate has these {terms.long}s ready but has not opened them, because it reached one of its
-                    limits. They open on a later run once there is room.
+                    Renovate has these {terms.long}s ready but has not opened them. Either it reached one of its limits
+                    and opens them on a later run once there is room, or they wait for approval on the dependency
+                    dashboard.
                   </p>
                   <SortableTable
-                    columns={heldBackColumns(terms.short, heldBackTypes)}
+                    columns={heldBackColumns(terms.short, heldBackTypes, platformUrl)}
                     rows={heldBack}
                     rowKey={(c) => c.branch.branchName}
                     initialSort={{ column: 0, desc: false }}

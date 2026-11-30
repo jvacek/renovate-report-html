@@ -23,7 +23,7 @@ export function Overview({ data, summary }: { data: ReportData; summary: Summary
         <Stat label="Pending updates" value={pending} />
         <Stat label="Skipped" value={skipped} />
         {openChanges > 0 && <Stat label={`Open ${terms.short}s`} value={<a href={href.changes()}>{openChanges}</a>} />}
-        {heldBack > 0 && <Stat label="Held back by limits" value={<a href={href.changes()}>{heldBack}</a>} />}
+        {heldBack > 0 && <Stat label="Held back" value={<a href={href.changes()}>{heldBack}</a>} />}
         <Stat
           label="Problems"
           value={<a href={href.problems()}>{summary.problems}</a>}

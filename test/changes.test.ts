@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   allHeldBackChanges,
   allOpenChanges,
-  describeLimit,
+  describeHold,
   hasOpenChanges,
   heldBackBy,
   heldBackByUse,
@@ -51,6 +51,7 @@ describe("heldBackBy", () => {
     [{ prNo: null, result: "pr-limit-reached" }, "pr"],
     [{ result: "commit-hourly-limit-reached" }, "commit-hourly"],
     [{ result: "commit-per-run-limit-reached" }, "commit-per-run"],
+    [{ prNo: null, result: "needs-approval" }, "approval"],
     [{ prNo: 3, result: "commit-hourly-limit-reached" }, undefined],
     [{ result: "no-work" }, undefined],
     [{}, undefined],
@@ -59,7 +60,8 @@ describe("heldBackBy", () => {
   });
 
   it("names the PR limit the way the platform does", () => {
-    expect(describeLimit("pr", "MR").label).toBe("MR limit");
+    expect(describeHold("pr", "MR").label).toBe("MR limit");
+    expect(describeHold("approval", "MR").title).toContain("open the MR");
   });
 });
 
@@ -95,7 +97,7 @@ describe("open changes", () => {
 
   it("lists the changes a limit held back, and finds them for the dependencies they update", () => {
     const held = allHeldBackChanges(data.repositories);
-    expect(held.map((c) => [c.repo.name, c.limit])).toEqual([["expressjs/express", "branch"]]);
+    expect(held.map((c) => [c.repo.name, c.reason])).toEqual([["expressjs/express", "branch"]]);
     const heldFor = heldBackByUse(data.repositories);
     const updated = [...allDeps(data.repositories)].filter((ref) => heldFor(ref).length > 0);
     expect(updated.length).toBeGreaterThan(0);

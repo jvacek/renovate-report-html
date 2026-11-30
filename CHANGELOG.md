@@ -7,6 +7,7 @@ Notable changes for people using the report. Versions follow [semantic versionin
 ### Added
 
 - Repository pages link to their dependency dashboard.
+- Pull or merge requests waiting for approval on the dependency dashboard now show under "Held back", linked to the dashboard.
 
 ### Removed
 

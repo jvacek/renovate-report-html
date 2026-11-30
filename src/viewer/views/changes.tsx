@@ -17,7 +17,7 @@ import {
 } from "../components.tsx";
 import { GroupCell, type RepoView, RepoViewToggle, useRepoView } from "../repo-view.tsx";
 
-/** A change: open, or held back by a limit. */
+/** A change: open, or held back. */
 type Change = { repo: Repository; branch: Branch };
 
 /** One change, or a group folder with the totals of every change below it. */
@@ -180,7 +180,10 @@ export function ChangesView({ data }: { data: ReportData }) {
     () => (types: string[]) => changeColumns(terms.short, types, data.platformUrl),
     [terms.short, data.platformUrl],
   );
-  const heldBackCols = useMemo(() => (types: string[]) => heldBackColumns(terms.short, types), [terms.short]);
+  const heldBackCols = useMemo(
+    () => (types: string[]) => heldBackColumns(terms.short, types, data.platformUrl),
+    [terms.short, data.platformUrl],
+  );
   const repos = new Set(open.map((c) => c.repo.name)).size;
   const updates = open.reduce((n, c) => n + c.branch.upgrades.length, 0);
 
@@ -199,7 +202,7 @@ export function ChangesView({ data }: { data: ReportData }) {
             <Stat label={`Open ${terms.short}s`} value={open.length} />
             <Stat label="Repositories" value={repos} />
             <Stat label="Updates" value={updates} />
-            {heldBack.length > 0 && <Stat label="Held back by limits" value={heldBack.length} />}
+            {heldBack.length > 0 && <Stat label="Held back" value={heldBack.length} />}
           </div>
           <div class="toolbar">
             <input
@@ -222,10 +225,11 @@ export function ChangesView({ data }: { data: ReportData }) {
           )}
           {heldBack.length > 0 && (
             <section id="held-back">
-              <h2>Held back by limits</h2>
+              <h2>Held back</h2>
               <p class="muted">
-                Renovate has these {terms.long}s ready but has not opened them, because it reached one of its limits.
-                They open on a later run once there is room. Hover a limit to see the setting behind it.
+                Renovate has these {terms.long}s ready but has not opened them. Either it reached one of its limits and
+                opens them on a later run once there is room, or they wait for approval on the dependency dashboard.
+                Hover a reason to see the setting behind it.
               </p>
               <ChangeTable
                 changes={shownHeldBack}
