@@ -36,20 +36,16 @@ function baseColumns(newest: string | undefined, report: ReportData): Column<Dep
       sort: (r) => r.repo,
       render: (r) => <RepoLink name={r.repo} report={report} />,
     },
-    { label: "Manager", sort: (r) => r.manager, render: (r) => r.manager },
     {
       label: "File",
       sort: (r) => r.packageFile,
+      // Manager and type go under the path, so the table stays narrow enough to fit.
       render: (r) => (
         <>
           <code>{r.packageFile}</code> <Occurrences dep={r.dep} />
+          <div class="file-meta">{[r.manager, r.dep.depType].filter(Boolean).join(" · ")}</div>
         </>
       ),
-    },
-    {
-      label: "Type",
-      sort: (r) => r.dep.depType,
-      render: (r) => <span class="muted">{r.dep.depType}</span>,
     },
     {
       label: "Current",
@@ -71,11 +67,17 @@ function baseColumns(newest: string | undefined, report: ReportData): Column<Dep
       sort: (r) => r.dep.currentVersionAgeInDays,
       render: (r) => <Age days={r.dep.currentVersionAgeInDays} timestamp={r.dep.currentVersionTimestamp} />,
     },
-    { label: "Updates", render: (r) => <Updates updates={r.dep.updates} /> },
     {
-      label: "Notes",
-      sort: (r) => r.dep.skipReason,
-      render: (r) => r.dep.skipReason && <span class="badge skipped">skipped: {r.dep.skipReason}</span>,
+      // A skipped use gets no updates, so its skip reason fills the cell instead.
+      label: "Updates",
+      descFirst: true,
+      sort: (r) => r.dep.updates.length,
+      render: (r) => (
+        <>
+          <Updates updates={r.dep.updates} />
+          {r.dep.skipReason && <span class="badge skipped">skipped: {r.dep.skipReason}</span>}
+        </>
+      ),
     },
   ];
 }
@@ -127,7 +129,7 @@ export function PackageView({
     term: terms.short,
     platformUrl: report.platformUrl,
   });
-  const columns = changeCount || heldBack ? [...base.slice(0, 7), changesCol, ...base.slice(7)] : base;
+  const columns = changeCount || heldBack ? [...base, changesCol] : base;
   const first = usage.usages[0]?.dep;
   const links = usage.usages.find(({ dep }) => dep.sourceUrl || dep.homepage || dep.changelogUrl)?.dep;
   const registry = first && registryLink(first);
@@ -191,7 +193,7 @@ export function PackageView({
           columns={columns}
           rows={usage.usages}
           rowKey={(r) => `${r.repo}:${r.packageFile}:${r.dep.depType}`}
-          initialSort={{ column: 5, desc: true }}
+          initialSort={{ column: 3, desc: true }}
         />
       </section>
     </>

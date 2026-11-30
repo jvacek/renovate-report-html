@@ -1265,6 +1265,11 @@ h1 .repo-avatar {
   text-overflow: ellipsis;
 }
 
+.file-meta {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
 .versions-cell {
   display: flex;
   flex-direction: column;

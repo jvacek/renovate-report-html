@@ -7,6 +7,7 @@ Notable changes for people using the report. Versions follow [semantic versionin
 ### Changed
 
 - The packages table shows the three most used versions of each package, a bar of how all uses split across versions, and a link to the rest, so the table no longer scrolls sideways.
+- The "All uses" table on package pages shows the manager and dependency type under the file path, and a skipped use's reason under "Updates", so the table fits without scrolling sideways.
 
 ## 1.1.1 - 2026-11-30
 
