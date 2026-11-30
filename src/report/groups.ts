@@ -1,6 +1,9 @@
 /**
- * Repository paths as a folder tree: GitLab groups and subgroups, or GitHub owners.
+ * Repository paths as a folder tree (GitLab groups and subgroups, or GitHub owners), and the
+ * table rows that show it.
  */
+
+import { splitRepoName } from "./platform.ts";
 
 export interface Folder<T> {
   /** Full group path, such as "group/sub". Empty for the root. */
@@ -57,3 +60,56 @@ function compact<T>(folder: Folder<T>): Folder<T> {
   });
   return { ...folder, folders };
 }
+
+/** How tables show repository names: the full path, the project name alone, or nested in group folders. */
+export type RepoView = "paths" | "names" | "folders";
+
+/** One item, or a group folder whose totals cover every item below it. */
+export type TreeRow<T, S> = S & {
+  /** The item's key, or the group path for folders. */
+  key: string;
+  /** What the name column shows and sorts by. */
+  label: string;
+  item?: T;
+  folder?: {
+    path: string;
+    children: TreeRow<T, S>[];
+    /** Any item in the group, for the platform. */
+    first: T;
+    count: number;
+  };
+};
+
+/**
+ * Table rows for items that belong to a repository, in the given view. Every row gets
+ * `totalsOf` the items it covers: its own item, or everything in its folder.
+ */
+export function treeRows<T, S extends object>(
+  items: T[],
+  view: RepoView,
+  { nameOf, keyOf, totalsOf }: { nameOf: (item: T) => string; keyOf: (item: T) => string; totalsOf: (items: T[]) => S },
+): TreeRow<T, S>[] {
+  const shortName = (item: T) => splitRepoName(nameOf(item)).name;
+  const leaf = (item: T, label: string): TreeRow<T, S> => ({ ...totalsOf([item]), key: keyOf(item), label, item });
+  if (view !== "folders") return items.map((item) => leaf(item, view === "names" ? shortName(item) : nameOf(item)));
+  const itemsIn = (folder: Folder<T>): T[] => [...folder.items, ...folder.folders.flatMap(itemsIn)];
+  const rows = (folder: Folder<T>): TreeRow<T, S>[] => [
+    ...folder.folders.map((sub): TreeRow<T, S> => {
+      const all = itemsIn(sub);
+      return {
+        ...totalsOf(all),
+        key: sub.path,
+        label: sub.label,
+        folder: { path: sub.path, children: rows(sub), first: all[0] as T, count: all.length },
+      };
+    }),
+    ...folder.items.map((item) => leaf(item, shortName(item))),
+  ];
+  return rows(buildFolderTree(items, nameOf));
+}
+
+export const treeChildren = <T, S>(row: TreeRow<T, S>) => row.folder?.children;
+export const treeRowKey = <T, S>(row: TreeRow<T, S>) => row.key;
+
+/** Whether any name has a group path to hide or nest. */
+export const hasGroups = (names: string[]) => names.some((name) => name.includes("/"));

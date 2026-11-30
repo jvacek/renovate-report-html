@@ -1,8 +1,8 @@
 import { useMemo } from "preact/hooks";
 import { allHeldBackChanges, allOpenChanges, upgradesByType } from "../../report/changes.ts";
 import type { Branch, ReportData, Repository } from "../../report/data.ts";
-import { buildFolderTree, type Folder } from "../../report/groups.ts";
-import { changeTerms, splitRepoName } from "../../report/platform.ts";
+import { hasGroups, type TreeRow, treeChildren, treeRowKey, treeRows } from "../../report/groups.ts";
+import { changeTerms } from "../../report/platform.ts";
 import { increment } from "../../report/stats.ts";
 import {
   type Column,
@@ -11,73 +11,48 @@ import {
   EmptyState,
   heldBackColumns,
   plural,
-  RepoLink,
   SortableTable,
   Stat,
   UpdateCounts,
 } from "../components.tsx";
-import { GroupCell, type RepoView, RepoViewToggle, useRepoView } from "../repo-view.tsx";
+import { RepoTreeCell, type RepoView, RepoViewToggle, useRepoView } from "../repo-view.tsx";
 import { href, NO_SEARCH_FILTER, type SearchFilter } from "../router.ts";
 import { Toolbar, useFilter } from "../toolbar.tsx";
 
 /** A change: open, or held back. */
 type Change = { repo: Repository; branch: Branch };
 
-/** One change, or a group folder with the totals of every change below it. */
-interface Row<T extends Change> {
-  /** The branch for changes, the group path for folders. */
-  key: string;
-  /** What the Repository column shows and sorts by. */
-  label: string;
-  change?: T;
-  folder?: { path: string; children: Row<T>[]; first: Repository; changes: number };
+interface UpdateTotals {
   updatesByType: Record<string, number>;
   updates: number;
 }
 
-function changeRow<T extends Change>(change: T, label: string): Row<T> {
-  return {
-    key: `${change.repo.name}:${change.branch.branchName}`,
-    label,
-    change,
-    updatesByType: upgradesByType(change.branch),
-    updates: change.branch.upgrades.length,
-  };
+/** One change, or a group folder with the totals of every change below it. */
+type Row<T extends Change> = TreeRow<T, UpdateTotals>;
+
+function updateTotals(changes: Change[]): UpdateTotals {
+  const updatesByType: Record<string, number> = {};
+  for (const change of changes) {
+    for (const [type, n] of Object.entries(upgradesByType(change.branch))) increment(updatesByType, type, n);
+  }
+  return { updatesByType, updates: changes.reduce((n, c) => n + c.branch.upgrades.length, 0) };
 }
 
-function folderRows<T extends Change>(folder: Folder<T>): Row<T>[] {
-  const changes = (f: Folder<T>): T[] => [...f.items, ...f.folders.flatMap(changes)];
-  return [
-    ...folder.folders.map((sub): Row<T> => {
-      const all = changes(sub);
-      const updatesByType: Record<string, number> = {};
-      for (const change of all) {
-        for (const [type, n] of Object.entries(upgradesByType(change.branch))) increment(updatesByType, type, n);
-      }
-      return {
-        key: sub.path,
-        label: sub.label,
-        folder: { path: sub.path, children: folderRows(sub), first: (all[0] as T).repo, changes: all.length },
-        updatesByType,
-        updates: all.reduce((n, c) => n + c.branch.upgrades.length, 0),
-      };
-    }),
-    ...folder.items.map((change) => changeRow(change, splitRepoName(change.repo.name).name)),
-  ];
-}
+const treeOptions = {
+  nameOf: (c: Change) => c.repo.name,
+  keyOf: (c: Change) => `${c.repo.name}:${c.branch.branchName}`,
+  totalsOf: updateTotals,
+};
 
-function rowsFor<T extends Change>(changes: T[], view: RepoView): Row<T>[] {
-  if (view === "folders") return folderRows(buildFolderTree(changes, (c) => c.repo.name));
-  return changes.map((c) => changeRow(c, view === "names" ? splitRepoName(c.repo.name).name : c.repo.name));
-}
+const repoOf = (c: Change) => c.repo;
 
 /** A per-change column, applied to change rows; folder rows leave it blank. */
 function lift<T extends Change>(column: Column<T>): Column<Row<T>> {
   const { sort, render } = column;
   return {
     ...column,
-    sort: sort && ((r) => (r.change ? sort(r.change) : undefined)),
-    render: (r) => (r.change ? render(r.change) : null),
+    sort: sort && ((r) => (r.item ? sort(r.item) : undefined)),
+    render: (r) => (r.item ? render(r.item) : null),
   };
 }
 
@@ -94,19 +69,14 @@ function treeColumns<T extends Change>(
     {
       label: "Repository",
       sort: (r) => r.label,
-      render: (r) =>
-        r.folder ? (
-          <GroupCell path={r.folder.path} label={r.label} first={r.folder.first} data={data} />
-        ) : (
-          r.change && <RepoLink name={r.change.repo.name} report={data} hidePath={view !== "paths"} />
-        ),
+      render: (r) => <RepoTreeCell row={r} repoOf={repoOf} view={view} data={data} />,
     },
     ...(first
       ? [
           {
             ...first,
             render: (r: Row<T>) =>
-              r.folder ? <span class="muted">{plural(r.folder.changes, term)}</span> : first.render(r),
+              r.folder ? <span class="muted">{plural(r.folder.count, term)}</span> : first.render(r),
           },
         ]
       : []),
@@ -122,9 +92,6 @@ function treeColumns<T extends Change>(
     ),
   ];
 }
-
-const childrenOf = <T extends Change>(row: Row<T>) => row.folder?.children;
-const rowKey = <T extends Change>(row: Row<T>) => row.key;
 
 function ChangeTable<T extends Change>({
   changes,
@@ -144,13 +111,13 @@ function ChangeTable<T extends Change>({
     () => treeColumns(perChange(updateTypes), { term, updateTypes, data, view }),
     [perChange, updateTypes, term, data, view],
   );
-  const rows = useMemo(() => rowsFor(changes, view), [changes, view]);
+  const rows = useMemo(() => treeRows(changes, view, treeOptions), [changes, view]);
   return (
     <SortableTable
       columns={columns}
       rows={rows}
-      rowKey={rowKey}
-      childrenOf={view === "folders" ? childrenOf : undefined}
+      rowKey={treeRowKey}
+      childrenOf={view === "folders" ? treeChildren : undefined}
       initialSort={{ column: 0, desc: false }}
       empty="Nothing matches this filter."
     />
@@ -168,7 +135,7 @@ export function ChangesView({ data, filter }: { data: ReportData; filter: Search
   const heldBack = useMemo(() => allHeldBackChanges(data.repositories), [data]);
   const terms = changeTerms(data.repositories[0]?.platform);
   // Only offer other views when names have a path to hide or nest.
-  const nested = [...open, ...heldBack].some((c) => c.repo.name.includes("/"));
+  const nested = hasGroups([...open, ...heldBack].map((c) => c.repo.name));
   const [view, setView] = useRepoView(nested);
   const f = useFilter(filter, href.changes, NO_SEARCH_FILTER);
   const needle = f.current.query.trim().toLowerCase();

@@ -1,11 +1,11 @@
 /** How tables show repository names, shared by every page with a Repository column. */
 import { useState } from "preact/hooks";
 import type { ReportData, Repository } from "../report/data.ts";
+import type { RepoView, TreeRow } from "../report/groups.ts";
 import { groupIcon, hasIconSlot } from "../report/platform.ts";
-import { RepoAvatar } from "./components.tsx";
+import { RepoAvatar, RepoLink } from "./components.tsx";
 
-/** The full path, the project name alone, or nested in group folders. */
-export type RepoView = "paths" | "names" | "folders";
+export type { RepoView };
 
 const VIEWS: { value: RepoView; label: string }[] = [
   { value: "paths", label: "Full paths" },
@@ -59,7 +59,7 @@ export function RepoViewToggle({ view, onChange }: { view: RepoView; onChange: (
 }
 
 /** A group folder row's name, with the group's icon when repositories get an icon slot. */
-export function GroupCell({
+function GroupCell({
   path,
   label,
   first,
@@ -80,4 +80,22 @@ export function GroupCell({
   ) : (
     name
   );
+}
+
+/** The Repository cell of a tree row (see `treeRows`): a group folder, or a link to the repository. */
+export function RepoTreeCell<T, S>({
+  row,
+  repoOf,
+  view,
+  data,
+}: {
+  row: TreeRow<T, S>;
+  repoOf: (item: T) => Repository;
+  view: RepoView;
+  data: ReportData;
+}) {
+  if (row.folder) {
+    return <GroupCell path={row.folder.path} label={row.label} first={repoOf(row.folder.first)} data={data} />;
+  }
+  return row.item ? <RepoLink name={repoOf(row.item).name} report={data} hidePath={view !== "paths"} /> : null;
 }

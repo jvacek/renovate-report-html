@@ -1,8 +1,8 @@
 import { useMemo } from "preact/hooks";
 import { hasOpenChanges, openChanges } from "../../report/changes.ts";
 import type { ReportData, Repository } from "../../report/data.ts";
-import { buildFolderTree, type Folder } from "../../report/groups.ts";
-import { changeTerms, splitRepoName } from "../../report/platform.ts";
+import { hasGroups, type TreeRow, treeChildren, treeRowKey, treeRows } from "../../report/groups.ts";
+import { changeTerms } from "../../report/platform.ts";
 import { type DepStats, depStats } from "../../report/stats.ts";
 import {
   Age,
@@ -13,13 +13,12 @@ import {
   libYearsInfo,
   orderUpdateTypes,
   ProblemCount,
-  RepoLink,
   SortableTable,
   UpdateCounts,
   updateTypesInfo,
   useHiddenColumns,
 } from "../components.tsx";
-import { GroupCell, type RepoView, RepoViewToggle, useRepoView } from "../repo-view.tsx";
+import { RepoTreeCell, type RepoView, RepoViewToggle, useRepoView } from "../repo-view.tsx";
 import { href, NO_SEARCH_FILTER, type SearchFilter } from "../router.ts";
 import { Toolbar, useFilter } from "../toolbar.tsx";
 
@@ -30,14 +29,7 @@ interface Stats extends DepStats {
 }
 
 /** One repository, or a group folder with the totals of every repository below it. */
-interface RepoRow extends Stats {
-  /** The repository name, or the group path for folders. */
-  key: string;
-  /** What the Repository column shows and sorts by. */
-  label: string;
-  repo?: Repository;
-  folder?: { path: string; children: RepoRow[]; first: Repository };
-}
+type RepoRow = TreeRow<Repository, Stats>;
 
 function statsOf(repos: Repository[]): Stats {
   const libYears = repos.flatMap((repo) => (repo.libYears === undefined ? [] : [repo.libYears]));
@@ -49,43 +41,13 @@ function statsOf(repos: Repository[]): Stats {
   };
 }
 
-function repoRow(repo: Repository, label: string): RepoRow {
-  return { key: repo.name, label, repo, ...statsOf([repo]) };
-}
+const repoName = (repo: Repository) => repo.name;
+const self = (repo: Repository) => repo;
 
-function folderRows(folder: Folder<Repository>): RepoRow[] {
-  const repos = (f: Folder<Repository>): Repository[] => [...f.items, ...f.folders.flatMap(repos)];
-  return [
-    ...folder.folders.map((sub): RepoRow => {
-      const all = repos(sub);
-      return {
-        key: sub.path,
-        label: sub.label,
-        folder: { path: sub.path, children: folderRows(sub), first: all[0] as Repository },
-        ...statsOf(all),
-      };
-    }),
-    ...folder.items.map((repo) => repoRow(repo, splitRepoName(repo.name).name)),
-  ];
-}
-
-function rowsFor(repos: Repository[], view: RepoView): RepoRow[] {
-  if (view === "folders") return folderRows(buildFolderTree(repos, (repo) => repo.name));
-  return repos.map((repo) => repoRow(repo, view === "names" ? splitRepoName(repo.name).name : repo.name));
-}
-
-const childrenOf = (row: RepoRow) => row.folder?.children;
-
-function RepoCell({ row, data, hidePath }: { row: RepoRow; data: ReportData; hidePath: boolean }) {
-  const { repo, folder } = row;
-  const name = folder ? (
-    <GroupCell path={folder.path} label={row.label} first={folder.first} data={data} />
-  ) : repo ? (
-    <RepoLink name={repo.name} report={data} hidePath={hidePath} />
-  ) : null;
+function RepoCell({ row, data, view }: { row: RepoRow; data: ReportData; view: RepoView }) {
   return (
     <span class="with-problems">
-      {name}
+      <RepoTreeCell row={row} repoOf={self} view={view} data={data} />
       <ProblemCount count={row.problems} after />
     </span>
   );
@@ -108,7 +70,7 @@ function columnsFor(updateTypes: string[], data: ReportData, view: RepoView, cha
     {
       label: "Repository",
       sort: (r) => r.label,
-      render: (r) => <RepoCell row={r} data={data} hidePath={view !== "paths"} />,
+      render: (r) => <RepoCell row={r} data={data} view={view} />,
     },
     { label: "Deps", class: "num", descFirst: true, sort: (r) => r.deps, render: (r) => <Count value={r.deps} /> },
     {
@@ -130,8 +92,8 @@ function columnsFor(updateTypes: string[], data: ReportData, view: RepoView, cha
             .map(([reason, n]) => `${reason}: ${n}`)
             .join("\n")}
         >
-          {r.repo && r.skipped ? (
-            <a href={href.skipped({ repos: [r.repo.name], includeConfigured: true })}>{r.skipped}</a>
+          {r.item && r.skipped ? (
+            <a href={href.skipped({ repos: [r.item.name], includeConfigured: true })}>{r.skipped}</a>
           ) : (
             <Count value={r.skipped} />
           )}
@@ -165,13 +127,11 @@ function columnsFor(updateTypes: string[], data: ReportData, view: RepoView, cha
   ];
 }
 
-const rowKey = (row: RepoRow) => row.key;
-
 export function ReposView({ data, filter }: { data: ReportData; filter: SearchFilter }) {
   const { repositories } = data;
   const f = useFilter(filter, href.repos, NO_SEARCH_FILTER);
   // Only offer other views when names have a path to hide or nest.
-  const nested = repositories.some((repo) => repo.name.includes("/"));
+  const nested = hasGroups(repositories.map(repoName));
   const [activeView, setView] = useRepoView(nested);
   // One slot per update type that occurs anywhere, so counts line up across rows.
   const updateTypes = useMemo(
@@ -196,7 +156,10 @@ export function ReposView({ data, filter }: { data: ReportData; filter: SearchFi
     () => (needle ? repositories.filter((repo) => repo.name.toLowerCase().includes(needle)) : repositories),
     [repositories, needle],
   );
-  const rows = useMemo(() => rowsFor(matching, activeView), [matching, activeView]);
+  const rows = useMemo(
+    () => treeRows(matching, activeView, { nameOf: repoName, keyOf: repoName, totalsOf: statsOf }),
+    [matching, activeView],
+  );
 
   return (
     <>
@@ -208,8 +171,8 @@ export function ReposView({ data, filter }: { data: ReportData; filter: SearchFi
       <SortableTable
         columns={shownColumns}
         rows={rows}
-        rowKey={rowKey}
-        childrenOf={activeView === "folders" ? childrenOf : undefined}
+        rowKey={treeRowKey}
+        childrenOf={activeView === "folders" ? treeChildren : undefined}
         initialSort={{ column: 0, desc: false }}
         empty={repositories.length ? "No repositories match this filter." : "The report has no repositories."}
       />
