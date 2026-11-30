@@ -11,21 +11,43 @@ interface PackageRow {
   versions: VersionCount[];
 }
 
-/** Versions with use counts, outliers highlighted. */
-export function VersionChips({ versions }: { versions: VersionCount[] }) {
+/** How many versions the table shows; the rest are on the package page. */
+const SHOWN_VERSIONS = 3;
+
+const usesTitle = (v: VersionCount) =>
+  `${v.version}: ${v.uses} ${v.uses === 1 ? "use" : "uses"} in ${v.repos.join(", ")}`;
+
+/** The most used versions with use counts, plus a bar of how all uses split across versions. */
+function VersionChips({ versions, more }: { versions: VersionCount[]; more: string }) {
+  const hidden = versions.length - SHOWN_VERSIONS;
   return (
-    <span class="version-chips">
-      {versions.map((v) => (
-        <span
-          key={v.version}
-          class={`version-chip ${v.outlier ? "outlier" : ""}`}
-          title={`${v.uses} ${v.uses === 1 ? "use" : "uses"} in ${v.repos.join(", ")}`}
-        >
-          <span class="version">{v.version}</span>
-          <span class="count">×{v.uses}</span>
+    <div class="versions-cell">
+      <span class="version-chips">
+        {versions.slice(0, SHOWN_VERSIONS).map((v) => (
+          <span key={v.version} class={`version-chip ${v.outlier ? "outlier" : ""}`} title={usesTitle(v)}>
+            <span class="version">{v.version}</span>
+            <span class="count">×{v.uses}</span>
+          </span>
+        ))}
+        {hidden > 0 && (
+          <a class="more-versions" href={more}>
+            +{hidden} more
+          </a>
+        )}
+      </span>
+      {versions.length > 1 && (
+        <span class="version-spread" aria-hidden="true">
+          {versions.map((v) => (
+            <span
+              key={v.version}
+              class={v.outlier ? "outlier" : ""}
+              style={{ flexGrow: v.uses }}
+              title={usesTitle(v)}
+            />
+          ))}
         </span>
-      ))}
-    </span>
+      )}
+    </div>
   );
 }
 
@@ -65,7 +87,7 @@ const columns: Column<PackageRow>[] = [
     label: "Versions in use",
     descFirst: true,
     sort: (r) => r.versions.length,
-    render: (r) => <VersionChips versions={r.versions} />,
+    render: (r) => <VersionChips versions={r.versions} more={href.package(r.usage.id)} />,
   },
   { label: "Newest available", render: (r) => <span class="version">{r.usage.latest}</span> },
   {

@@ -2,6 +2,12 @@
 
 Notable changes for people using the report. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+### Changed
+
+- The packages table shows the three most used versions of each package, a bar of how all uses split across versions, and a link to the rest, so the table no longer scrolls sideways.
+
 ## 1.1.1 - 2026-11-30
 
 ### Added

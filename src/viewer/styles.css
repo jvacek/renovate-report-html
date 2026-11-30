@@ -1251,11 +1251,49 @@ h1 .repo-avatar {
   display: inline-flex;
   align-items: baseline;
   gap: 0.35em;
+  max-width: 14em;
   padding: 0 0.45em;
   border-radius: var(--radius);
   background: var(--bg-soft);
   box-shadow: inset 0 0 0 1px var(--border);
   white-space: nowrap;
+}
+
+/* Long values (some are whole comments) get cut; the tooltip has the full text. */
+.version-chip .version {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.versions-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.more-versions {
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+
+/* One segment per version, as wide as its share of the uses. */
+.version-spread {
+  display: flex;
+  gap: 2px;
+  height: 4px;
+  max-width: 16rem;
+}
+
+.version-spread > span {
+  min-width: 2px;
+  border-radius: 1px;
+  background: var(--muted);
+  opacity: 0.5;
+}
+
+.version-spread > .outlier {
+  background: var(--warn-border);
+  opacity: 1;
 }
 
 .version-chip .count {
