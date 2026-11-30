@@ -1449,6 +1449,26 @@ details.menu-picker > summary:focus-visible {
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
 }
 
+/* Stays at the top while the options scroll under it. */
+.menu-picker-menu input[type="search"] {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-width: 0;
+  margin-bottom: 0.2rem;
+  padding: 0.3rem 0.5rem;
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.menu-picker-none {
+  padding: 0.2rem 0.4rem;
+  color: var(--muted);
+}
+
 .menu-picker-menu label {
   display: flex;
   align-items: center;

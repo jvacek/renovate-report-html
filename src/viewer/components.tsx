@@ -490,12 +490,14 @@ function MenuPicker({
   count,
   active,
   menuLabel,
+  onOpen,
   children,
 }: {
   label: string;
   count?: ComponentChildren;
   active?: boolean;
   menuLabel: string;
+  onOpen?: () => void;
   children: ComponentChildren;
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
@@ -513,7 +515,11 @@ function MenuPicker({
     };
   }, []);
   return (
-    <details ref={menu} class={`menu-picker ${active ? "active" : ""}`}>
+    <details
+      ref={menu}
+      class={`menu-picker ${active ? "active" : ""}`}
+      onToggle={(e) => e.currentTarget.open && onOpen?.()}
+    >
       <summary>
         {label}
         {count !== undefined && <span class="menu-picker-count">{count}</span>}
@@ -558,6 +564,9 @@ export interface FilterOption {
   icon?: ComponentChildren;
 }
 
+/** Past this many options, a filter menu gets a search box. */
+const SEARCHABLE_OPTIONS = 8;
+
 /** A filter menu: tick options to show only matching rows. Nothing ticked shows everything. */
 export function FilterPicker({
   label,
@@ -570,14 +579,35 @@ export function FilterPicker({
   selected: string[];
   onChange: (selected: string[]) => void;
 }) {
+  const [query, setQuery] = useState("");
+  const searchBox = useRef<HTMLInputElement>(null);
+  const searchable = options.length > SEARCHABLE_OPTIONS;
+  const needle = query.trim().toLowerCase();
+  // Ticked options stay listed, so they can be unticked while searching.
+  const shown = needle
+    ? options.filter(({ value }) => selected.includes(value) || value.toLowerCase().includes(needle))
+    : options;
   return (
     <MenuPicker
       label={label}
       count={selected.length > 0 ? selected.length : undefined}
       active={selected.length > 0}
       menuLabel={`Filter by ${label.toLowerCase()}`}
+      onOpen={() => searchBox.current?.focus()}
     >
-      {options.map(({ value, count, icon }) => (
+      {searchable && (
+        <input
+          ref={searchBox}
+          type="search"
+          class="menu-picker-search"
+          placeholder={`Search ${label.toLowerCase()}`}
+          aria-label={`Search ${label.toLowerCase()}`}
+          value={query}
+          onInput={(e) => setQuery(e.currentTarget.value)}
+        />
+      )}
+      {searchable && shown.length === 0 && <span class="menu-picker-none">No matches</span>}
+      {shown.map(({ value, count, icon }) => (
         <label key={value}>
           <input
             type="checkbox"

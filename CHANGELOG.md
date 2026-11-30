@@ -2,6 +2,12 @@
 
 Notable changes for people using the report. Versions follow [semantic versioning](https://semver.org).
 
+## 1.3.0 - 2026-11-30
+
+### Added
+
+- Search in long filter menus
+
 ## 1.2.0 - 2026-11-30
 
 ### Changed

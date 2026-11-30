@@ -74,6 +74,22 @@ describe("rendered page", () => {
     await page.close();
   });
 
+  it("searches the options of a long filter menu", async () => {
+    const page = await boot("#/packages");
+    const menu = page.document.querySelector(".menu-picker-menu");
+    const options = () => menu?.querySelectorAll("label").length ?? 0;
+    const all = options();
+    expect(all).toBeGreaterThan(8);
+    const search = menu?.querySelector("input");
+    if (search?.type !== "search") throw new Error("no search box");
+    search.value = "npm";
+    search.dispatchEvent(new page.window.Event("input", { bubbles: true }));
+    await page.waitUntilComplete();
+    expect(options()).toBeGreaterThan(0);
+    expect(options()).toBeLessThan(all);
+    await page.close();
+  });
+
   it("nests repositories in folders that collapse by default", async () => {
     const page = await boot("#/repos");
     const buttons = () => [...page.document.querySelectorAll("button")];
