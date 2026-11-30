@@ -25,7 +25,7 @@ export function* allDeps(repos: Repository[]): Generator<DepRef> {
   }
 }
 
-export function updateTypeOf(update: Update): string {
+export function updateTypeOf(update: { updateType?: string }): string {
   return update.updateType ?? "unknown";
 }
 

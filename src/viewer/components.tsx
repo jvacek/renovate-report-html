@@ -1067,7 +1067,7 @@ function branchColumn<T extends { branch: Branch }>(): Column<T> {
 
 /** The update types that occur in `changes`, in order: one slot each in the Updates column. */
 export function changeUpdateTypes(changes: { branch: Branch }[]): string[] {
-  return orderUpdateTypes(changes.flatMap((c) => c.branch.upgrades.map((u) => u.updateType ?? "unknown")));
+  return orderUpdateTypes(changes.flatMap((c) => c.branch.upgrades.map(updateTypeOf)));
 }
 
 /** "#12", linked to the pull or merge request when we know the code host. */
