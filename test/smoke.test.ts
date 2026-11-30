@@ -74,6 +74,16 @@ describe("rendered page", () => {
     await page.close();
   });
 
+  it("clears the package filters", async () => {
+    const page = await boot("#/packages?q=action&ds=npm");
+    const clear = () => [...page.document.querySelectorAll("button")].find((b) => b.textContent === "Clear filters");
+    clear()?.click();
+    await page.waitUntilComplete();
+    expect(page.window.location.hash).toBe("#/packages");
+    expect(clear()).toBeUndefined();
+    await page.close();
+  });
+
   it("searches the options of a long filter menu", async () => {
     const page = await boot("#/packages");
     const menu = page.document.querySelector(".menu-picker-menu");

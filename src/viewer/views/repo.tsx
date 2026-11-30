@@ -7,6 +7,7 @@ import { allDeps, type DepRef, packageId } from "../../report/stats.ts";
 import {
   Age,
   ageInfo,
+  ClearFilters,
   type Column,
   CurrentVersion,
   changeColumns,
@@ -242,6 +243,15 @@ export function RepoView({
             aria-label="Filter dependencies"
           />
           <div class="toolbar-end">
+            {filtering && (
+              <ClearFilters
+                onClear={() => {
+                  setFilter("");
+                  setOnlyUpdates(false);
+                  setSkipReasons([]);
+                }}
+              />
+            )}
             <label class="filter-chip">
               <input type="checkbox" checked={onlyUpdates} onChange={(e) => setOnlyUpdates(e.currentTarget.checked)} />
               Only with updates <span class="count">{outdated}</span>

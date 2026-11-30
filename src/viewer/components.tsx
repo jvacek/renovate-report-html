@@ -564,6 +564,18 @@ export interface FilterOption {
   icon?: ComponentChildren;
 }
 
+/**
+ * Resets every filter in a toolbar. Shown only while something is filtered, and first in
+ * `.toolbar-end`, so the filters right of it stay put when it appears.
+ */
+export function ClearFilters({ onClear }: { onClear: () => void }) {
+  return (
+    <button type="button" class="clear-filters" onClick={onClear}>
+      Clear filters
+    </button>
+  );
+}
+
 /** Past this many options, a filter menu gets a search box. */
 const SEARCHABLE_OPTIONS = 8;
 

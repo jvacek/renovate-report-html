@@ -1506,3 +1506,21 @@ details.menu-picker > summary:focus-visible {
   margin: 0;
   accent-color: var(--accent);
 }
+
+.clear-filters {
+  padding: 0.2rem 0;
+  font: inherit;
+  font-size: 0.9em;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.clear-filters:hover {
+  text-decoration: underline;
+}
+
+.clear-filters:focus-visible {
+  outline: 2px solid var(--accent);
+}

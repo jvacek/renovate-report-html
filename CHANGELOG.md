@@ -7,6 +7,7 @@ Notable changes for people using the report. Versions follow [semantic versionin
 ### Added
 
 - Search in long filter menus
+- A button to clear all filters
 
 ## 1.2.0 - 2026-11-30
 

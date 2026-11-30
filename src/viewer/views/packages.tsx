@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { type PackageUsage, type VersionCount, versionCounts } from "../../report/stats.ts";
-import { Age, ageInfo, type Column, Count, DepName, FilterPicker, SortableTable } from "../components.tsx";
+import {
+  Age,
+  ageInfo,
+  ClearFilters,
+  type Column,
+  Count,
+  DepName,
+  FilterPicker,
+  SortableTable,
+} from "../components.tsx";
 import { DatasourceIcon } from "../datasource-icon.tsx";
 import { href, type PackageFilter, replaceHash } from "../router.ts";
 
@@ -154,6 +163,14 @@ export function PackagesView({ packages, filter }: { packages: PackageUsage[]; f
           {filtered.length} of {packages.length}
         </span>
         <div class="toolbar-end">
+          {(query.trim() || filter.datasources.length > 0) && (
+            <ClearFilters
+              onClear={() => {
+                setQuery("");
+                update({ query: "", datasources: [] });
+              }}
+            />
+          )}
           <FilterPicker
             label="Datasource"
             options={datasourceCounts.map(([ds, count]) => ({
