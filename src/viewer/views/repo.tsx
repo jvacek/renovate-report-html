@@ -1,13 +1,11 @@
 import { Fragment } from "preact";
-import { useState } from "preact/hooks";
 import { type ChangesByUse, heldBackChanges, openChanges } from "../../report/changes.ts";
 import type { Dep, ReportData, Repository } from "../../report/data.ts";
 import { changeTerms, dashboardUrl, hasIconSlot, platformLinks, repoIcon } from "../../report/platform.ts";
-import { allDeps, type DepRef, packageId } from "../../report/stats.ts";
+import { allDeps, countValues, type DepRef, packageId } from "../../report/stats.ts";
 import {
   Age,
   ageInfo,
-  ClearFilters,
   type Column,
   CurrentVersion,
   changeColumns,
@@ -32,7 +30,8 @@ import {
   Updates,
 } from "../components.tsx";
 import { DatasourceIcon } from "../datasource-icon.tsx";
-import { href } from "../router.ts";
+import { href, NO_REPO_FILTER, type RepoFilter } from "../router.ts";
+import { Toolbar, useFilter } from "../toolbar.tsx";
 
 const baseDepColumns: Column<Dep>[] = [
   {
@@ -91,11 +90,11 @@ function depColumns(changes?: RowChanges<Dep>): Column<Dep>[] {
   return [...baseDepColumns.slice(0, at), changesColumn(`Open ${changes.term}`, changes), ...baseDepColumns.slice(at)];
 }
 
-function matches(dep: Dep, filter: string, onlyUpdates: boolean, skipReasons: string[]): boolean {
+function matches(dep: Dep, { query, onlyUpdates, skipReasons }: RepoFilter): boolean {
   if (onlyUpdates && dep.updates.length === 0) return false;
   if (skipReasons.length && !(dep.skipReason && skipReasons.includes(dep.skipReason))) return false;
-  if (!filter) return true;
-  const needle = filter.toLowerCase();
+  const needle = query.trim().toLowerCase();
+  if (!needle) return true;
   return [dep.name, dep.packageName, dep.depType, dep.datasource].some((v) => v?.toLowerCase().includes(needle));
 }
 
@@ -103,10 +102,12 @@ export function RepoView({
   repo,
   report,
   changesFor,
+  filter,
 }: {
   repo: Repository;
   report: ReportData;
   changesFor: ChangesByUse;
+  filter: RepoFilter;
 }) {
   const { platformUrl } = report;
   const links = platformLinks(repo, platformUrl);
@@ -122,15 +123,12 @@ export function RepoView({
     packageFile,
     dep,
   });
-  const [filter, setFilter] = useState("");
-  const [onlyUpdates, setOnlyUpdates] = useState(false);
-  const [skipReasons, setSkipReasons] = useState<string[]>([]);
+  const f = useFilter(filter, (next) => href.repo(repo.name, next), NO_REPO_FILTER);
   const deps = [...allDeps([repo])].map((ref) => ref.dep);
   const outdated = deps.filter((d) => d.updates.length > 0).length;
-  const skipCounts = new Map<string, number>();
-  for (const { skipReason } of deps) if (skipReason) skipCounts.set(skipReason, (skipCounts.get(skipReason) ?? 0) + 1);
-  const skipped = [...skipCounts.values()].reduce((a, b) => a + b, 0);
-  const filtering = Boolean(filter) || onlyUpdates || skipReasons.length > 0;
+  const skipOptions = countValues(deps.flatMap((d) => (d.skipReason ? [d.skipReason] : [])));
+  const skipped = skipOptions.reduce((n, o) => n + o.count, 0);
+  const shown = deps.filter((d) => matches(d, f.current)).length;
   const updates = deps.reduce((n, d) => n + d.updates.length, 0);
   const meta = [
     repo.platform,
@@ -239,45 +237,38 @@ export function RepoView({
             </a>
           ))}
         </nav>
-        <div class="toolbar">
-          <input
-            type="search"
-            placeholder="Filter by name, type or datasource"
-            value={filter}
-            onInput={(e) => setFilter(e.currentTarget.value)}
-            aria-label="Filter dependencies"
-          />
-          <div class="toolbar-end">
-            {filtering && (
-              <ClearFilters
-                onClear={() => {
-                  setFilter("");
-                  setOnlyUpdates(false);
-                  setSkipReasons([]);
-                }}
-              />
-            )}
-            <label class="filter-chip">
-              <input type="checkbox" checked={onlyUpdates} onChange={(e) => setOnlyUpdates(e.currentTarget.checked)} />
-              Only with updates <span class="count">{outdated}</span>
-            </label>
-            {skipCounts.size > 0 && (
-              <FilterPicker
-                label="Skipped"
-                options={[...skipCounts].sort((a, b) => b[1] - a[1]).map(([value, count]) => ({ value, count }))}
-                selected={skipReasons}
-                onChange={setSkipReasons}
-              />
-            )}
-          </div>
-        </div>
+        <Toolbar
+          filter={f}
+          placeholder="Filter by name, type or datasource"
+          label="Filter dependencies"
+          shown={shown}
+          total={deps.length}
+        >
+          <label class="filter-chip">
+            <input
+              type="checkbox"
+              checked={f.current.onlyUpdates}
+              onChange={(e) => f.update({ onlyUpdates: e.currentTarget.checked })}
+            />
+            Only with updates <span class="count">{outdated}</span>
+          </label>
+          {skipOptions.length > 0 && (
+            <FilterPicker
+              label="Skipped"
+              options={skipOptions}
+              selected={f.current.skipReasons}
+              onChange={(skipReasons) => f.update({ skipReasons })}
+            />
+          )}
+        </Toolbar>
+        {f.filtered && shown === 0 && <EmptyState>No dependencies match this filter.</EmptyState>}
         {repo.managers.map((manager) => {
           const files = manager.packageFiles
             .map((file) => ({
               ...file,
-              shown: file.deps.filter((d) => matches(d, filter, onlyUpdates, skipReasons)),
+              shown: file.deps.filter((d) => matches(d, f.current)),
             }))
-            .filter((file) => file.shown.length > 0 || !filtering);
+            .filter((file) => file.shown.length > 0 || !f.filtered);
           if (files.length === 0) return null;
           return (
             <section key={manager.name} id={`manager-${manager.name}`} class="manager">

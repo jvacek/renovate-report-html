@@ -1,4 +1,4 @@
-import { useMemo, useState } from "preact/hooks";
+import { useMemo } from "preact/hooks";
 import { hasOpenChanges, openChanges } from "../../report/changes.ts";
 import type { ReportData, Repository } from "../../report/data.ts";
 import { buildFolderTree, type Folder } from "../../report/groups.ts";
@@ -20,7 +20,8 @@ import {
   useHiddenColumns,
 } from "../components.tsx";
 import { GroupCell, type RepoView, RepoViewToggle, useRepoView } from "../repo-view.tsx";
-import { href } from "../router.ts";
+import { href, NO_SEARCH_FILTER, type SearchFilter } from "../router.ts";
+import { Toolbar, useFilter } from "../toolbar.tsx";
 
 /** One repository, or a group folder with the totals of every repository below it. */
 interface RepoRow {
@@ -193,9 +194,9 @@ function columnsFor(updateTypes: string[], data: ReportData, view: RepoView, cha
 
 const rowKey = (row: RepoRow) => row.key;
 
-export function ReposView({ data }: { data: ReportData }) {
+export function ReposView({ data, filter }: { data: ReportData; filter: SearchFilter }) {
   const { repositories } = data;
-  const [filter, setFilter] = useState("");
+  const f = useFilter(filter, href.repos, NO_SEARCH_FILTER);
   // Only offer other views when names have a path to hide or nest.
   const nested = repositories.some((repo) => repo.name.includes("/"));
   const [activeView, setView] = useRepoView(nested);
@@ -214,7 +215,7 @@ export function ReposView({ data }: { data: ReportData }) {
   );
   const [hidden, setHidden] = useHiddenColumns("repos");
   const shownColumns = useMemo(() => columns.filter((c) => !hidden.includes(c.label)), [columns, hidden]);
-  const needle = filter.trim().toLowerCase();
+  const needle = f.current.query.trim().toLowerCase();
   const matching = useMemo(
     () => (needle ? repositories.filter((repo) => repo.name.toLowerCase().includes(needle)) : repositories),
     [repositories, needle],
@@ -224,22 +225,10 @@ export function ReposView({ data }: { data: ReportData }) {
   return (
     <>
       <h1>Repositories</h1>
-      <div class="toolbar">
-        <input
-          type="search"
-          placeholder="Filter repositories"
-          value={filter}
-          onInput={(e) => setFilter(e.currentTarget.value)}
-          aria-label="Filter repositories"
-        />
-        <span class="muted">
-          {matching.length} of {repositories.length}
-        </span>
-        <div class="toolbar-end">
-          {nested && <RepoViewToggle view={activeView} onChange={setView} />}
-          <ColumnPicker columns={columns.slice(1)} hidden={hidden} onChange={setHidden} />
-        </div>
-      </div>
+      <Toolbar filter={f} placeholder="Filter repositories" shown={matching.length} total={repositories.length}>
+        {nested && <RepoViewToggle view={activeView} onChange={setView} />}
+        <ColumnPicker columns={columns.slice(1)} hidden={hidden} onChange={setHidden} />
+      </Toolbar>
       <SortableTable
         columns={shownColumns}
         rows={rows}

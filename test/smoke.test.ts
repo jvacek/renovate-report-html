@@ -165,20 +165,34 @@ describe("rendered page", () => {
     await page.close();
   });
 
-  it("filters packages as you type and puts the search in the link once typing pauses", async () => {
-    const page = await boot("#/packages");
+  it.each([
+    ["#/packages", "express"],
+    ["#/repos", "flask"],
+    ["#/skipped", "express"],
+    [`#/repo/${encodeURIComponent("pallets/flask")}`, "pytest"],
+  ])("filters %s as you type and puts the search in the link once typing pauses", async (hash, query) => {
+    const page = await boot(hash);
     const rows = page.document.querySelectorAll("tbody tr").length;
     const input = page.document.querySelector('input[type="search"]');
     if (!(input instanceof page.window.HTMLInputElement)) throw new Error("no search box");
-    input.value = "express";
+    input.value = query;
     input.dispatchEvent(new page.window.Event("input", { bubbles: true }));
     await Promise.resolve();
-    expect(page.window.location.hash).toBe("#/packages");
+    expect(page.window.location.hash).toBe(hash);
     await page.waitUntilComplete();
-    expect(page.window.location.hash).toBe("#/packages?q=express");
+    expect(page.window.location.hash).toBe(`${hash}?q=${query}`);
     const filtered = page.document.querySelectorAll("tbody tr").length;
     expect(filtered).toBeGreaterThan(0);
     expect(filtered).toBeLessThan(rows);
+    await page.close();
+  });
+
+  it("applies a repository filter from the link", async () => {
+    const page = await boot(`#/repo/${encodeURIComponent("pallets/flask")}?updates=1`);
+    const count = page.document.querySelector(".toolbar .muted")?.textContent ?? "";
+    const [shown, total] = count.split(" of ").map(Number);
+    expect(shown).toBeGreaterThan(0);
+    expect(shown).toBeLessThan(total ?? 0);
     await page.close();
   });
 

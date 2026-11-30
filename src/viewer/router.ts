@@ -4,13 +4,13 @@ import { NO_SKIPPED_FILTER, type SkippedFilter } from "../report/skipped.ts";
 /** Hash routes, so every view has a link and works when opened from file://. */
 export type Route =
   | { name: "overview" }
-  | { name: "repos" }
-  | { name: "repo"; repo: string }
+  | ({ name: "repos" } & SearchFilter)
+  | ({ name: "repo"; repo: string } & RepoFilter)
   | ({ name: "packages" } & PackageFilter)
   | { name: "package"; id: string }
   | ({ name: "skipped" } & SkippedFilter)
   | { name: "problems" }
-  | { name: "changes" }
+  | ({ name: "changes" } & SearchFilter)
   | { name: "notFound"; path: string };
 
 /** What a page's toolbar filters by. Each page keeps it in the hash, so links and the back button keep it. */
@@ -23,7 +23,15 @@ export interface PackageFilter extends SearchFilter {
   datasources: string[];
 }
 
+export interface RepoFilter extends SearchFilter {
+  onlyUpdates: boolean;
+  /** Skip reasons to show; empty means all dependencies. */
+  skipReasons: string[];
+}
+
+export const NO_SEARCH_FILTER: SearchFilter = { query: "" };
 export const NO_PACKAGE_FILTER: PackageFilter = { query: "", datasources: [] };
+export const NO_REPO_FILTER: RepoFilter = { query: "", onlyUpdates: false, skipReasons: [] };
 
 /** Whether `filter` differs from `none`, its unfiltered state. A blank query counts as none. */
 export function isFiltered<F extends SearchFilter>(filter: F, none: F): boolean {
@@ -55,9 +63,17 @@ export function parseHash(hash: string): Route {
     case "":
       return { name: "overview" };
     case "repos":
-      return { name: "repos" };
+      return { name: "repos", query: params.get("q") ?? "" };
     case "repo":
-      return param ? { name: "repo", repo: param } : { name: "repos" };
+      return param
+        ? {
+            name: "repo",
+            repo: param,
+            query: params.get("q") ?? "",
+            onlyUpdates: params.get("updates") === "1",
+            skipReasons: list(params, "skip"),
+          }
+        : { name: "repos", ...NO_SEARCH_FILTER };
     case "packages":
       return {
         name: "packages",
@@ -78,7 +94,7 @@ export function parseHash(hash: string): Route {
     case "problems":
       return { name: "problems" };
     case "changes":
-      return { name: "changes" };
+      return { name: "changes", query: params.get("q") ?? "" };
     default:
       return { name: "notFound", path };
   }
@@ -94,8 +110,16 @@ function withSearch(path: string, params: URLSearchParams): string {
 
 export const href = {
   overview: () => "#/",
-  repos: () => "#/repos",
-  repo: (name: string) => `#/repo/${encodeURIComponent(name)}`,
+  repos: ({ query }: SearchFilter = NO_SEARCH_FILTER) =>
+    withSearch("#/repos", new URLSearchParams(query ? { q: query } : {})),
+  repo: (name: string, filter: Partial<RepoFilter> = {}) => {
+    const { query, onlyUpdates, skipReasons } = { ...NO_REPO_FILTER, ...filter };
+    const params = new URLSearchParams();
+    if (query) params.set("q", query);
+    if (onlyUpdates) params.set("updates", "1");
+    if (skipReasons.length) params.set("skip", skipReasons.join(","));
+    return withSearch(`#/repo/${encodeURIComponent(name)}`, params);
+  },
   packages: (filter: Partial<PackageFilter> = {}) => {
     const { query, datasources } = { ...NO_PACKAGE_FILTER, ...filter };
     const params = new URLSearchParams();
@@ -115,7 +139,8 @@ export const href = {
     return withSearch("#/skipped", params);
   },
   problems: () => "#/problems",
-  changes: () => "#/changes",
+  changes: ({ query }: SearchFilter = NO_SEARCH_FILTER) =>
+    withSearch("#/changes", new URLSearchParams(query ? { q: query } : {})),
 };
 
 export function useRoute(): Route {

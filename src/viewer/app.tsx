@@ -96,11 +96,11 @@ function Page({
     case "overview":
       return <Overview data={data} summary={summary} />;
     case "repos":
-      return <ReposView data={data} />;
+      return <ReposView data={data} filter={route} />;
     case "repo": {
       const repo = data.repositories.find((r) => r.name === route.repo);
       return repo ? (
-        <RepoView repo={repo} report={data} changesFor={changesFor} />
+        <RepoView repo={repo} report={data} changesFor={changesFor} filter={route} />
       ) : (
         <NotFound what={`repository ${route.repo}`} />
       );
@@ -116,7 +116,7 @@ function Page({
       );
     }
     case "changes":
-      return <ChangesView data={data} />;
+      return <ChangesView data={data} filter={route} />;
     case "skipped":
       return <SkippedView data={data} filter={route} />;
     case "problems":
