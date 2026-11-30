@@ -8,6 +8,7 @@ export interface PlatformLinks {
   changesLabel: string;
   changes: string;
   change: (number: number) => string;
+  issue: (number: number) => string;
   /** A file in the repository, on `branch` or else the default branch (`HEAD`). */
   file: (path: string, branch?: string) => string;
 }
@@ -78,6 +79,15 @@ export function splitRepoName(full: string): { path: string; name: string } {
   return { path: full.slice(0, cut), name: full.slice(cut) };
 }
 
+/** The repository's dependency dashboard issue, when it has one on a platform we can link to. */
+export function dashboardUrl(
+  repo: { name: string; platform?: string; dependencyDashboardIssue?: number },
+  baseUrl?: string,
+): string | undefined {
+  const issue = repo.dependencyDashboardIssue;
+  return issue === undefined ? undefined : platformLinks(repo, baseUrl)?.issue(issue);
+}
+
 /** Undefined for platforms we can't link to, such as local runs. */
 export function platformLinks(repo: { name: string; platform?: string }, baseUrl?: string): PlatformLinks | undefined {
   const base = baseUrl ?? (repo.platform && DEFAULT_URLS[repo.platform]);
@@ -90,6 +100,7 @@ export function platformLinks(repo: { name: string; platform?: string }, baseUrl
         changesLabel: "Pull requests",
         changes: `${repoUrl}/pulls`,
         change: (n) => `${repoUrl}/pull/${n}`,
+        issue: (n) => `${repoUrl}/issues/${n}`,
         file: (path, branch = "HEAD") => `${repoUrl}/blob/${encodePath(branch)}/${encodePath(path)}`,
       };
     case "gitlab":
@@ -99,6 +110,7 @@ export function platformLinks(repo: { name: string; platform?: string }, baseUrl
         changesLabel: "Merge requests",
         changes: `${repoUrl}/-/merge_requests`,
         change: (n) => `${repoUrl}/-/merge_requests/${n}`,
+        issue: (n) => `${repoUrl}/-/issues/${n}`,
         file: (path, branch = "HEAD") => `${repoUrl}/-/blob/${encodePath(branch)}/${encodePath(path)}`,
       };
     default:

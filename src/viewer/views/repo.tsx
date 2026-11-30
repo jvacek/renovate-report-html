@@ -2,7 +2,7 @@ import { Fragment } from "preact";
 import { useState } from "preact/hooks";
 import { type ChangesByUse, heldBackChanges, openChanges } from "../../report/changes.ts";
 import type { Dep, ReportData, Repository } from "../../report/data.ts";
-import { changeTerms, hasIconSlot, platformLinks, repoIcon } from "../../report/platform.ts";
+import { changeTerms, dashboardUrl, hasIconSlot, platformLinks, repoIcon } from "../../report/platform.ts";
 import { allDeps, type DepRef, packageId } from "../../report/stats.ts";
 import {
   Age,
@@ -107,6 +107,7 @@ export function RepoView({
 }) {
   const { platformUrl } = report;
   const links = platformLinks(repo, platformUrl);
+  const dashboard = dashboardUrl(repo, platformUrl);
   const terms = changeTerms(repo.platform);
   const changes = openChanges(repo);
   const changeTypes = changeUpdateTypes(changes);
@@ -153,6 +154,7 @@ export function RepoView({
             Open repository
           </ExternalButton>
           <ExternalButton href={links.changes}>{links.changesLabel}</ExternalButton>
+          {dashboard && <ExternalButton href={dashboard}>Dependency dashboard</ExternalButton>}
         </p>
       )}
       <div class="stats">

@@ -102,6 +102,8 @@ export const repositorySchema = z.object({
   defaultBranch: optionalString,
   status: optionalString,
   configFileName: optionalString,
+  /** Issue number of the dependency dashboard, null when the repository has none. */
+  dependencyDashboardIssue: z.number().nullish(),
 });
 
 export const reportSchema = z.object({

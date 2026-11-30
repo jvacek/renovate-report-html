@@ -4,6 +4,10 @@ Notable changes for people using the report. Versions follow [semantic versionin
 
 ## Unreleased
 
+### Added
+
+- Repository pages link to their dependency dashboard.
+
 ### Removed
 
 - Releases no longer include a `SHA256SUMS` file. GitHub shows the SHA-256 digest of each file on the release page, and `gh attestation verify` checks a binary's signed build provenance.

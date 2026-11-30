@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toReportData } from "../src/report/data.ts";
-import { platformLinks, platformWebUrl, splitRepoName } from "../src/report/platform.ts";
+import { dashboardUrl, platformLinks, platformWebUrl, splitRepoName } from "../src/report/platform.ts";
 import { parseReport } from "../src/report/schema.ts";
 import { readFixture } from "./helpers.ts";
 
@@ -46,6 +46,34 @@ describe("platformLinks", () => {
     expect(platformLinks({ name: "local", platform: "local" })).toBeUndefined();
     expect(platformLinks({ name: "a/b", platform: "bitbucket" }, "https://bb.example.com")).toBeUndefined();
     expect(platformLinks({ name: "a/b" })).toBeUndefined();
+  });
+});
+
+describe("dashboardUrl", () => {
+  it("links the dependency dashboard issue on each platform", () => {
+    expect(dashboardUrl({ name: "expressjs/express", platform: "github", dependencyDashboardIssue: 3 })).toBe(
+      "https://github.com/expressjs/express/issues/3",
+    );
+    expect(
+      dashboardUrl({ name: "team/app", platform: "gitlab", dependencyDashboardIssue: 1 }, "https://git.example.com"),
+    ).toBe("https://git.example.com/team/app/-/issues/1");
+  });
+
+  it("is unset without a dashboard or a platform we can link to", () => {
+    expect(dashboardUrl({ name: "team/app", platform: "gitlab" })).toBeUndefined();
+    expect(dashboardUrl({ name: "local", platform: "local", dependencyDashboardIssue: 1 })).toBeUndefined();
+  });
+
+  it("is carried into the report data, null meaning none", () => {
+    const raw = readFixture("gitlab-report-full") as {
+      repositories: Record<string, { dependencyDashboardIssue?: number | null }>;
+    };
+    const [first, second] = Object.values(raw.repositories);
+    if (first) first.dependencyDashboardIssue = 5;
+    if (second) second.dependencyDashboardIssue = null;
+    const [a, b] = toReportData(parseReport(raw)).repositories;
+    expect(a?.dependencyDashboardIssue).toBe(5);
+    expect(b?.dependencyDashboardIssue).toBeUndefined();
   });
 });
 

@@ -51,6 +51,8 @@ export interface Repository {
   defaultBranch?: string;
   status?: string;
   configFileName?: string;
+  /** Issue number of the dependency dashboard. */
+  dependencyDashboardIssue?: number;
   /** Project icon as a data URL, when the CLI embedded icons. */
   icon?: string;
 }
@@ -170,6 +172,7 @@ function toRepository(name: string, raw: RawRepository): Repository {
     defaultBranch: raw.defaultBranch,
     status: raw.status,
     configFileName: raw.configFileName,
+    dependencyDashboardIssue: raw.dependencyDashboardIssue ?? undefined,
   };
 }
 
