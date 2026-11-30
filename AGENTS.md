@@ -15,7 +15,7 @@ Renovate `reportType=file` JSON in, one self-contained `index.html` out. Scripts
 - **Distribution:** npm `bin`, plus a standalone binary (`rust/`, QuickJS) for Linux x64/arm64 (musl) and macOS arm64, attached to each GitHub release. Code on the CLI path runs in both Node and QuickJS: no `node:` imports outside `src/cli.ts`, and no `Intl`, `Buffer` or other Node-only globals (`URL` is polyfilled in `src/binary.ts`). Keep runtime dependencies to zod. `scripts/check-binary.mjs` diffs the binary against the Node CLI; when you add an option or a message, add a case there.
 - **CI:** pin actions to commit SHAs and give each job only the permissions it needs.
 - **User-facing copy:** plain wording, no em-dashes.
-- **Changelog:** a change people using the report would notice gets a line under `## Unreleased` in `CHANGELOG.md`, in the same commit. Write what changed for them, not how. Releases take their notes from it (RELEASING.md).
+- **Changelog:** a change people using the report would notice gets a line under `## Unreleased` in `CHANGELOG.md`, in the same commit. Keep it as short as possible: one line, a few words, saying what changed for them. No how, no why, no "so that". For example "Icons for buttons at the top of drill-down pages". Releases take their notes from it (RELEASING.md).
 - **Toolbars:** search box first, then its match count. Filters and view controls go in `.toolbar-end` in the same `.toolbar`, so they sit right-aligned next to the search and never on a row of their own. A filter with more than one value is a `FilterPicker` dropdown, not a row of chips.
 
 ## Done means

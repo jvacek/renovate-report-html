@@ -15,7 +15,7 @@ Before opening a pull request, run `prek run --all-files` and `pnpm test`.
 
 ## Changelog
 
-If people using the report would notice your change, add a line under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md), in the same pull request. Put it under Added, Changed, Fixed or Removed, and describe what changed for them, not how you built it. Internal changes such as refactors, tests and CI don't need an entry. Release notes come from this file.
+If people using the report would notice your change, add a line under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md), in the same pull request. Put it under Added, Changed, Fixed or Removed, and keep it as short as possible: one line of a few words saying what changed for them, without how you built it or why. Internal changes such as refactors, tests and CI don't need an entry. Release notes come from this file.
 
 ## How it works
 
