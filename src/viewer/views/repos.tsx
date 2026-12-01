@@ -42,12 +42,12 @@ function statsOf(repos: Repository[]): Stats {
 }
 
 const repoName = (repo: Repository) => repo.name;
-const self = (repo: Repository) => repo;
+const repoOf = (repo: Repository) => repo;
 
 function RepoCell({ row, data, view }: { row: RepoRow; data: ReportData; view: RepoView }) {
   return (
     <span class="with-problems">
-      <RepoTreeCell row={row} repoOf={self} view={view} data={data} />
+      <RepoTreeCell row={row} repoOf={repoOf} view={view} data={data} />
       <ProblemCount count={row.problems} after />
     </span>
   );
