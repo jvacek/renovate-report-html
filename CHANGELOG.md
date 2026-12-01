@@ -2,12 +2,11 @@
 
 Notable changes for people using the report. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
-
-### 1.3.1 - 2026-11-30
+## 1.3.1 - 2026-12-01
 
 - Searches and filters on every page stay in the link and survive the back button
 - Every search shows a match count and a button to clear filters
+- Filter menus list the most used options first
 
 ## 1.3.0 - 2026-11-30
 
