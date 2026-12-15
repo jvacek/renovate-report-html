@@ -79,10 +79,11 @@ Alpine's `imagemagick` package reads PNG, GIF, BMP and ICO; `imagemagick-jpeg` a
 
 ## Badges
 
-Add `--badges` to the `npx renovate-report-html` line and the page comes with two status badges for each project:
+Add `--badges` to the `npx renovate-report-html` line and the page comes with status badges:
 
 - `badges/<project path>/updates.svg`: pending updates, red when one is a major, yellow for minor, blue for the rest, green when up to date.
 - `badges/<project path>/problems.svg`: problems Renovate logged, red for errors, orange for warnings only, green for none.
+- `badges/problems.svg`: the same for the whole run, every repository's problems and the run's own. Handy on the repository that runs Renovate.
 
 To show them on every project in a group, add a badge under the group's **Settings → General → Badges**. GitLab fills in `%{project_path}` for each project. Load the image from the job's artifacts on GitLab itself, not from Pages:
 

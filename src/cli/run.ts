@@ -23,7 +23,8 @@ Options:
                        icons/group/app.webp or icons/group.webp. Without it, GitLab icons
                        load from GitLab, which only works for public projects and groups.
   --badges             Also write SVG status badges for each repository, to
-                       badges/<repository>/updates.svg and badges/<repository>/problems.svg.
+                       badges/<repository>/updates.svg and badges/<repository>/problems.svg,
+                       and badges/problems.svg for the whole run.
   -h, --help           Show this help.`;
 
 /**

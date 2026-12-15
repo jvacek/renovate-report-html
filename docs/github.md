@@ -69,10 +69,11 @@ Set **Settings → Pages → Source** to "GitHub Actions" once. To keep the repo
 
 ## Badges
 
-Add `--badges` to the `npx renovate-report-html` line and the page comes with two status badges for each repository:
+Add `--badges` to the `npx renovate-report-html` line and the page comes with status badges:
 
 - `badges/<owner>/<repo>/updates.svg`: pending updates, red when one is a major, yellow for minor, blue for the rest, green when up to date.
 - `badges/<owner>/<repo>/problems.svg`: problems Renovate logged, red for errors, orange for warnings only, green for none.
+- `badges/problems.svg`: the same for the whole run, every repository's problems and the run's own. Handy on the repository that runs Renovate.
 
 Show one in a repository's README with a link to its page in the report:
 

@@ -66,9 +66,13 @@ describe("run", () => {
   it("writes badges with --badges and says where", async () => {
     const { code, out, written } = await cli(["r.json", "-o", "site", "--badges"]);
     expect(code).toBe(0);
-    expect(Object.keys(written)).toEqual(["site/badges/group/app/updates.svg", "site/badges/group/app/problems.svg"]);
+    expect(Object.keys(written)).toEqual([
+      "site/badges/problems.svg",
+      "site/badges/group/app/updates.svg",
+      "site/badges/group/app/problems.svg",
+    ]);
     expect(written["site/badges/group/app/updates.svg"]).toContain("up to date");
-    expect(out).toEqual(["Wrote /abs/site/index.html (1 repositories)", "Wrote 2 badges to /abs/site/badges"]);
+    expect(out).toEqual(["Wrote /abs/site/index.html (1 repositories)", "Wrote 3 badges to /abs/site/badges"]);
   });
 
   it("warns about repository names that can't be paths and badges the rest", async () => {
@@ -76,7 +80,11 @@ describe("run", () => {
     const { code, err, written } = await cli(["r.json", "--badges"], { "r.json": report });
     expect(code).toBe(0);
     expect(err).toEqual([`renovate-report-html: No badges for "../evil": the name can't be used as a path.`]);
-    expect(Object.keys(written)).toEqual(["./badges/ok/updates.svg", "./badges/ok/problems.svg"]);
+    expect(Object.keys(written)).toEqual([
+      "./badges/problems.svg",
+      "./badges/ok/updates.svg",
+      "./badges/ok/problems.svg",
+    ]);
   });
 
   it("prints the usage for --help", async () => {

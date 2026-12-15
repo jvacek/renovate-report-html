@@ -3,7 +3,7 @@
  * GitLab group badges can show them. Drawn here rather than by shields.io, which can't reach
  * reports on private hosts.
  */
-import type { ReportData, Repository } from "./data.ts";
+import type { Problem, ReportData, Repository } from "./data.ts";
 import { allDeps, updateTypeOf } from "./stats.ts";
 
 export interface Badge {
@@ -38,13 +38,19 @@ export function updatesBadge(repo: Repository): Badge {
   return { label: LABEL, message: plural(count, "update"), color };
 }
 
-/** Problems Renovate logged for the repository: red with an error, orange with only warnings. */
-export function problemsBadge(repo: Repository): Badge {
-  const count = repo.problems.length;
+/** Problems Renovate logged: red with an error, orange with only warnings. */
+export function problemsBadge(problems: Problem[]): Badge {
+  const count = problems.length;
   if (count === 0) return { label: LABEL, message: "no problems", color: COLORS.green };
-  const error = repo.problems.some((p) => (p.level ?? 0) >= 50);
+  const error = problems.some((p) => (p.level ?? 0) >= 50);
   return { label: LABEL, message: plural(count, "problem"), color: error ? COLORS.red : COLORS.orange };
 }
+
+/** Every problem in the run: the run's own and each repository's. */
+export const allProblems = (data: ReportData): Problem[] => [
+  ...data.problems,
+  ...data.repositories.flatMap((r) => r.problems),
+];
 
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
@@ -112,18 +118,22 @@ function isSafePath(name: string): boolean {
 /**
  * `badges/<repository>/<badge>.svg`, so a GitLab group badge can point at
  * `badges/%{project_path}/updates.svg` and every project in the group gets its own.
+ * `badges/problems.svg` counts the whole run, for wherever Renovate itself is looked after.
  */
 export function badgeFiles(data: ReportData): BadgeFiles {
-  const files: BadgeFiles["files"] = [];
+  const files: BadgeFiles["files"] = [
+    { path: "badges/problems.svg", svg: renderBadge(problemsBadge(allProblems(data))) },
+  ];
   const warnings: string[] = [];
   for (const repo of data.repositories) {
-    if (!isSafePath(repo.name)) {
+    // A repository named problems.svg would need a folder where the run's badge is.
+    if (!isSafePath(repo.name) || repo.name === "problems.svg") {
       warnings.push(`No badges for ${JSON.stringify(repo.name)}: the name can't be used as a path.`);
       continue;
     }
     files.push(
       { path: `badges/${repo.name}/updates.svg`, svg: renderBadge(updatesBadge(repo)) },
-      { path: `badges/${repo.name}/problems.svg`, svg: renderBadge(problemsBadge(repo)) },
+      { path: `badges/${repo.name}/problems.svg`, svg: renderBadge(problemsBadge(repo.problems)) },
     );
   }
   return { files, warnings };

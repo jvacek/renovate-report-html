@@ -40,7 +40,7 @@ describe("problemsBadge", () => {
     [[problem(40)], "1 problem", "#fe7d37"],
     [[problem(40), problem(50)], "2 problems", "#e05d44"],
   ])("%j -> %s", (problems, message, color) => {
-    expect(problemsBadge(repo("r", [], problems))).toEqual({ label: "renovate", message, color });
+    expect(problemsBadge(problems)).toEqual({ label: "renovate", message, color });
   });
 });
 
@@ -72,15 +72,26 @@ describe("renderBadge", () => {
 });
 
 describe("badgeFiles", () => {
-  it("writes two badges per repository under its path", () => {
+  it("writes the run's problems badge and two badges per repository under its path", () => {
     const { files, warnings } = badgeFiles(report([repo("group/sub/app")]));
     expect(warnings).toEqual([]);
-    expect(files.map((f) => f.path)).toEqual(["badges/group/sub/app/updates.svg", "badges/group/sub/app/problems.svg"]);
+    expect(files.map((f) => f.path)).toEqual([
+      "badges/problems.svg",
+      "badges/group/sub/app/updates.svg",
+      "badges/group/sub/app/problems.svg",
+    ]);
   });
 
-  it.each(["../x", "a/./b", "a//b", "/abs", "a\\b", ""])("skips %j with a warning", (name) => {
+  it("counts the run's own problems and every repository's in the run's badge", () => {
+    const data = { ...report([repo("a", [], [problem(40)]), repo("b", [], [problem(50)])]), problems: [problem(40)] };
+    const [run] = badgeFiles(data).files;
+    expect(run?.svg).toContain('aria-label="renovate: 3 problems"');
+    expect(run?.svg).toContain('fill="#e05d44"');
+  });
+
+  it.each(["../x", "a/./b", "a//b", "/abs", "a\\b", "", "problems.svg"])("skips %j with a warning", (name) => {
     const { files, warnings } = badgeFiles(report([repo(name)]));
-    expect(files).toEqual([]);
+    expect(files.map((f) => f.path)).toEqual(["badges/problems.svg"]);
     expect(warnings).toHaveLength(1);
   });
 });
