@@ -89,7 +89,7 @@ To show them on every project in a group, add a badge under the group's **Settin
 - Link: `https://<your pages site>/#/repo/%{project_path}`
 - Badge image URL: `https://<gitlab host>/<report project>/-/jobs/artifacts/main/raw/public/badges/%{project_path}/updates.svg?job=pages`
 
-Add a second one with `problems.svg` if you want both. Set `job=` to the name of the job that renders the page, URL-encoded (`renovate:report` becomes `renovate%3Areport`).
+Add a second one with `problems.svg` if you want both. Set `job=` to the name of the job that renders the page, as is, such as `job=renovate:report`. Don't URL-encode it: GitLab encodes a `%` in a badge URL again when it shows the badge, so `renovate%3Areport` would ask for a job that doesn't exist.
 
 On GitLab, the image loads with your GitLab login, so it works for private report projects: anyone who can download the report project's artifacts sees the badges. A Pages URL only works when Pages has no access control, because the browser doesn't send your Pages login with images on GitLab pages. A project Renovate doesn't cover shows a broken image, so set the badge on groups Renovate covers in full.
 
