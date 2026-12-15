@@ -4,6 +4,8 @@ Notable changes for people using the report. Versions follow [semantic versionin
 
 ## Unreleased
 
+## 1.4.0 - 2026-12-15
+
 - `--badges` writes SVG status badges for each repository
 
 ## 1.3.1 - 2026-12-01
