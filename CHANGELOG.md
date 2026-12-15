@@ -4,6 +4,8 @@ Notable changes for people using the report. Versions follow [semantic versionin
 
 ## Unreleased
 
+- `--badges` writes SVG status badges for each repository
+
 ## 1.3.1 - 2026-12-01
 
 - Searches and filters on every page stay in the link and survive the back button

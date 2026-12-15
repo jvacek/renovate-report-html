@@ -13,6 +13,7 @@ function memoryHost(files: Record<string, string | Uint8Array>) {
   const out: string[] = [];
   const err: string[] = [];
   const pages: Record<string, string> = {};
+  const written: Record<string, string> = {};
   const host: Host = {
     async readText(path) {
       const file = files[path];
@@ -29,14 +30,15 @@ function memoryHost(files: Record<string, string | Uint8Array>) {
       if (inside.length === 0) throw notFound();
       return inside.map((path) => path.slice(dir.length + 1));
     },
-    async writePage(dir, html) {
-      pages[dir] = html;
-      return `/abs/${dir}/index.html`;
+    async writeFile(dir, file, text) {
+      if (file === "index.html") pages[dir] = text;
+      else written[`${dir}/${file}`] = text;
+      return `/abs/${dir}/${file}`;
     },
     out: (line) => out.push(line),
     err: (line) => err.push(line),
   };
-  return { host, out, err, pages };
+  return { host, out, err, pages, written };
 }
 
 async function cli(argv: string[], files: Record<string, string | Uint8Array> = { "r.json": REPORT }) {
@@ -56,8 +58,25 @@ describe("run", () => {
   });
 
   it("writes to the current directory by default", async () => {
-    const { pages } = await cli(["r.json"]);
+    const { pages, written } = await cli(["r.json"]);
     expect(Object.keys(pages)).toEqual(["."]);
+    expect(written).toEqual({});
+  });
+
+  it("writes badges with --badges and says where", async () => {
+    const { code, out, written } = await cli(["r.json", "-o", "site", "--badges"]);
+    expect(code).toBe(0);
+    expect(Object.keys(written)).toEqual(["site/badges/group/app/updates.svg", "site/badges/group/app/problems.svg"]);
+    expect(written["site/badges/group/app/updates.svg"]).toContain("up to date");
+    expect(out).toEqual(["Wrote /abs/site/index.html (1 repositories)", "Wrote 2 badges to /abs/site/badges"]);
+  });
+
+  it("warns about repository names that can't be paths and badges the rest", async () => {
+    const report = JSON.stringify({ repositories: { "../evil": { packageFiles: {} }, ok: { packageFiles: {} } } });
+    const { code, err, written } = await cli(["r.json", "--badges"], { "r.json": report });
+    expect(code).toBe(0);
+    expect(err).toEqual([`renovate-report-html: No badges for "../evil": the name can't be used as a path.`]);
+    expect(Object.keys(written)).toEqual(["./badges/ok/updates.svg", "./badges/ok/problems.svg"]);
   });
 
   it("prints the usage for --help", async () => {

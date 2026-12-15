@@ -54,13 +54,14 @@ npx renovate-report-html renovate-report.json
 
 ```
 
-| Option                  | Default                      | Description                                                                                                                                         |
-| ----------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-o`, `--output <dir>`  | current directory            | Directory to write `index.html` into. Created if missing.                                                                                           |
-| `-t`, `--title <title>` | `Renovate report`            | Page title.                                                                                                                                         |
-| `--endpoint <url>`      | `github.com` or `gitlab.com` | Your self-hosted GitHub or GitLab, either the value you give Renovate's `--endpoint` or the web URL. Repository and pull request links point there. |
-| `--icons <dir>`         | none                         | Where to embed repository and group icons from. See [project icons](docs/gitlab.md#project-icons).                                                  |
-| `-h`, `--help`          |                              | Show the help.                                                                                                                                      |
+| Option                  | Default                      | Description                                                                                                                                                                   |
+| ----------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-o`, `--output <dir>`  | current directory            | Directory to write `index.html` into. Created if missing.                                                                                                                     |
+| `-t`, `--title <title>` | `Renovate report`            | Page title.                                                                                                                                                                   |
+| `--endpoint <url>`      | `github.com` or `gitlab.com` | Your self-hosted GitHub or GitLab, either the value you give Renovate's `--endpoint` or the web URL. Repository and pull request links point there.                           |
+| `--icons <dir>`         | none                         | Where to embed repository and group icons from. See [project icons](docs/gitlab.md#project-icons).                                                                            |
+| `--badges`              | off                          | Also write SVG status badges per repository to `badges/<repository>/updates.svg` and `problems.svg`. Setup: [GitHub](docs/github.md#badges), [GitLab](docs/gitlab.md#badges). |
+| `-h`, `--help`          |                              | Show the help.                                                                                                                                                                |
 
 Exit codes:
 

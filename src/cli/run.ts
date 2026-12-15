@@ -2,6 +2,7 @@
  * The whole CLI except file access, shared by the Node CLI (src/cli.ts) and the standalone
  * binary (src/binary.ts, run by rust/). Each supplies a Host, so both behave the same.
  */
+import { badgeFiles } from "../report/badges.ts";
 import { toReportData } from "../report/data.ts";
 import { embedIcons } from "../report/icons.ts";
 import { platformWebUrl } from "../report/platform.ts";
@@ -9,7 +10,7 @@ import { renderHtml } from "../report/render.ts";
 import { parseReport, ReportFormatError } from "../report/schema.ts";
 import { parseArgs, UsageError } from "./args.ts";
 
-export const USAGE = `Usage: renovate-report-html <report.json> [-o <dir>] [--title <title>] [--endpoint <url>] [--icons <dir>]
+export const USAGE = `Usage: renovate-report-html <report.json> [-o <dir>] [--title <title>] [--endpoint <url>] [--icons <dir>] [--badges]
 
 Turn a Renovate JSON report (reportType=file) into a self-contained HTML page.
 
@@ -21,6 +22,8 @@ Options:
   --icons <dir>        Embed repository and group icons from <dir>/<path>.<ext>, such as
                        icons/group/app.webp or icons/group.webp. Without it, GitLab icons
                        load from GitLab, which only works for public projects and groups.
+  --badges             Also write SVG status badges for each repository, to
+                       badges/<repository>/updates.svg and badges/<repository>/problems.svg.
   -h, --help           Show this help.`;
 
 /**
@@ -33,8 +36,11 @@ export interface Host {
   readBytes(dir: string, file: string): Promise<Uint8Array>;
   /** Every regular file under `dir`, recursively, relative to it with `/` separators. Doesn't follow symlinks. */
   listFiles(dir: string): Promise<string[]>;
-  /** Create `dir` if needed, write `index.html` into it, and return that file's absolute path. */
-  writePage(dir: string, html: string): Promise<string>;
+  /**
+   * Write `text` to `file`, a path relative to `dir` with `/` separators, creating folders as
+   * needed. Returns the file's absolute path.
+   */
+  writeFile(dir: string, file: string, text: string): Promise<string>;
   out(line: string): void;
   err(line: string): void;
 }
@@ -68,6 +74,7 @@ async function main(argv: string[], host: Host, template: string): Promise<numbe
     title: { type: "string", short: "t" },
     endpoint: { type: "string" },
     icons: { type: "string" },
+    badges: { type: "boolean" },
     help: { type: "boolean", short: "h" },
   });
   if (values.help) {
@@ -108,8 +115,18 @@ async function main(argv: string[], host: Host, template: string): Promise<numbe
 
   const outDir = values.output ?? ".";
   const html = renderHtml(template, data);
-  const file = await io("write", outDir, () => host.writePage(outDir, html));
+  const file = await io("write", outDir, () => host.writeFile(outDir, "index.html", html));
   host.out(`Wrote ${file} (${data.repositories.length} repositories)`);
+
+  if (values.badges) {
+    const { files, warnings } = badgeFiles(data);
+    for (const badge of files) {
+      await io("write", `${outDir}/${badge.path}`, () => host.writeFile(outDir, badge.path, badge.svg));
+    }
+    for (const warning of warnings) host.err(`${PROGRAM}: ${warning}`);
+    // The host's absolute path, so the message reads the same on every platform.
+    host.out(`Wrote ${count(files.length, "badge")} to ${file.slice(0, -"index.html".length)}badges`);
+  }
   return 0;
 }
 

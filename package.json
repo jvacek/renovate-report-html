@@ -46,7 +46,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && tsdown",
-    "render:fixture": "node dist/cli.mjs fixtures/github-report-full.json -o out/demo/github/ --title \"Renovate report demo: GitHub\" && node dist/cli.mjs fixtures/gitlab-report-full.json -o out/demo/gitlab/ --title \"Renovate report demo: GitLab\" && node dist/cli.mjs fixtures/local-report.json -o out/demo/local/ --title \"Renovate report demo: local\"",
+    "render:fixture": "node dist/cli.mjs fixtures/github-report-full.json -o out/demo/github/ --title \"Renovate report demo: GitHub\" && node dist/cli.mjs fixtures/gitlab-report-full.json -o out/demo/gitlab/ --title \"Renovate report demo: GitLab\" --badges && node dist/cli.mjs fixtures/local-report.json -o out/demo/local/ --title \"Renovate report demo: local\"",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "biome check .",

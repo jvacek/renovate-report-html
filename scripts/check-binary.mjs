@@ -44,30 +44,39 @@ const tricky = input(
   "tricky.json",
   JSON.stringify({
     repositories: Object.fromEntries(
-      ["zeta", "Alpha", "alpha", "_infra", "Ärger", "group/Sub/app", "group/sub/app", "beta-10", "beta-2"].map(
-        (name) => [
-          name,
-          {
-            packageFiles: {
-              npm: [
-                {
-                  packageFile: "package.json",
-                  deps: [
-                    dep("ok", { sourceUrl: "https://github.com/a/b", homepage: "HTTP://EXAMPLE.COM" }),
-                    dep("bad", {
-                      sourceUrl: "javascript:alert(1)",
-                      homepage: "not a url",
-                      changelogUrl: " https://x.com ",
-                    }),
-                  ],
-                },
-              ],
-              dockerfile: [],
-              "github-actions": [],
-            },
+      [
+        "zeta",
+        "Alpha",
+        "alpha",
+        "_infra",
+        "Ärger",
+        "group/Sub/app",
+        "group/sub/app",
+        "beta-10",
+        "beta-2",
+        "../escape",
+      ].map((name) => [
+        name,
+        {
+          packageFiles: {
+            npm: [
+              {
+                packageFile: "package.json",
+                deps: [
+                  dep("ok", { sourceUrl: "https://github.com/a/b", homepage: "HTTP://EXAMPLE.COM" }),
+                  dep("bad", {
+                    sourceUrl: "javascript:alert(1)",
+                    homepage: "not a url",
+                    changelogUrl: " https://x.com ",
+                  }),
+                ],
+              },
+            ],
+            dockerfile: [],
+            "github-actions": [],
           },
-        ],
-      ),
+        },
+      ]),
     ),
   }),
 );
@@ -92,6 +101,8 @@ const cases = [
   ],
   ["collation and links", [tricky, "-o", "a/../b/./out"]],
   ["icons", [tricky, "--icons", icons]],
+  ["badges", [tricky, "--badges", "-o", "a/../site"]],
+  ["badges for a fixture", [fixtures.find((p) => p.includes("gitlab-report-full")), "--badges", "-o", "out"]],
   ["help", ["--help"]],
   ["no arguments", []],
   ["two inputs", [tricky, tricky]],
@@ -113,14 +124,22 @@ function runCase(runner, argv) {
   const result = spawnSync(command, [...prefix, ...argv], { cwd, encoding: "utf8" });
   if (result.error) throw result.error;
   const clean = (text) => text.replaceAll(cwd, "<cwd>");
+  const o = argv.indexOf("-o");
+  const out = join(cwd, (o !== -1 && argv[o + 1]) || ".");
   let page;
   try {
-    const out = argv.includes("-o") ? argv[argv.indexOf("-o") + 1] : ".";
-    page = readFileSync(join(cwd, out, "index.html"), "utf8").replace(/"generatedAt":"[^"]*"/, '"generatedAt":""');
+    page = readFileSync(join(out, "index.html"), "utf8").replace(/"generatedAt":"[^"]*"/, '"generatedAt":""');
   } catch {
     page = undefined;
   }
-  return { status: result.status, stdout: clean(result.stdout), stderr: clean(result.stderr), page };
+  // Every other file written, by path, as one string to compare.
+  const files = readdirSync(cwd, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name !== "index.html")
+    .map((entry) => join(entry.parentPath, entry.name))
+    .sort()
+    .map((path) => `${path.slice(cwd.length)}\n${readFileSync(path, "utf8")}`)
+    .join("\n");
+  return { status: result.status, stdout: clean(result.stdout), stderr: clean(result.stderr), page, files };
 }
 
 let failures = 0;
@@ -130,7 +149,7 @@ for (const [name, argv, options = {}] of cases) {
   if (options.jsonError) {
     for (const r of [expected, actual]) r.stderr = r.stderr.replace(/(is not valid JSON: ).*/s, "$1…");
   }
-  const diffs = ["status", "stdout", "stderr", "page"].filter((key) => expected[key] !== actual[key]);
+  const diffs = ["status", "stdout", "stderr", "page", "files"].filter((key) => expected[key] !== actual[key]);
   if (diffs.length === 0) {
     console.log(`ok    ${name} (exit ${expected.status})`);
     continue;
@@ -138,12 +157,12 @@ for (const [name, argv, options = {}] of cases) {
   failures++;
   console.log(`FAIL  ${name}: ${diffs.join(", ")} differ`);
   for (const key of diffs) {
-    if (key === "page") {
-      const [a = "", b = ""] = [expected.page, actual.page];
+    if (key === "page" || key === "files") {
+      const [a = "", b = ""] = [expected[key], actual[key]];
       let i = 0;
       while (i < a.length && a[i] === b[i]) i++;
       console.log(
-        `  page first differs at ${i}:\n    node:   ${a.slice(i - 80, i + 80)}\n    binary: ${b.slice(i - 80, i + 80)}`,
+        `  ${key} first differs at ${i}:\n    node:   ${a.slice(i - 80, i + 80)}\n    binary: ${b.slice(i - 80, i + 80)}`,
       );
     } else {
       console.log(`  node:   ${JSON.stringify(expected[key])}\n  binary: ${JSON.stringify(actual[key])}`);

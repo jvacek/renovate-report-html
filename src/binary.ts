@@ -12,7 +12,7 @@ interface Native {
   readText(path: string): string;
   readBytes(path: string): Uint8Array;
   listFiles(dir: string): string[];
-  writePage(dir: string, html: string): string;
+  writeFile(dir: string, file: string, text: string): string;
   out(line: string): void;
   err(line: string): void;
 }
@@ -24,7 +24,7 @@ const host: Host = {
   readText: async (path) => native.readText(path),
   readBytes: async (dir, file) => native.readBytes(`${dir}/${file}`),
   listFiles: async (dir) => native.listFiles(dir),
-  writePage: async (dir, html) => native.writePage(dir, html),
+  writeFile: async (dir, file, text) => native.writeFile(dir, file, text),
   out: (line) => native.out(line),
   err: (line) => native.err(line),
 };

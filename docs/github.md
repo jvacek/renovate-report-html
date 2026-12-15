@@ -67,6 +67,21 @@ jobs:
 
 Set **Settings → Pages → Source** to "GitHub Actions" once. To keep the report private, replace the two Pages steps with `actions/upload-artifact` and download the page from the run instead.
 
+## Badges
+
+Add `--badges` to the `npx renovate-report-html` line and the page comes with two status badges for each repository:
+
+- `badges/<owner>/<repo>/updates.svg`: pending updates, red when one is a major, yellow for minor, blue for the rest, green when up to date.
+- `badges/<owner>/<repo>/problems.svg`: problems Renovate logged, red for errors, orange for warnings only, green for none.
+
+Show one in a repository's README with a link to its page in the report:
+
+```markdown
+[![Renovate](https://<your pages site>/badges/my-org/repo-a/updates.svg)](https://<your pages site>/#/repo/my-org/repo-a)
+```
+
+GitHub loads README images through its own image proxy, which has no login, so this needs a public Pages site.
+
 ## Options
 
 - `--dry-run=full` also lists the branches Renovate would create. Nothing is pushed either way.

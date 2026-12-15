@@ -64,12 +64,15 @@ fn resolve(path: &Path) -> io::Result<PathBuf> {
     Ok(out)
 }
 
-fn write_page(dir: &str, html: &str) -> io::Result<String> {
-    let dir = resolve(Path::new(dir))?;
-    fs::create_dir_all(&dir)?;
-    let file = dir.join("index.html");
-    fs::write(&file, html)?;
-    Ok(file.to_string_lossy().into_owned())
+/// Write `file` (relative to `dir`, with `/`) and return its absolute path, like Node's
+/// `join(resolve(dir), file)`. Creates missing folders.
+fn write_file(dir: &str, file: &str, text: &str) -> io::Result<String> {
+    let path = resolve(&Path::new(dir).join(file))?;
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    fs::write(&path, text)?;
+    Ok(path.to_string_lossy().into_owned())
 }
 
 fn install_native<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<()> {
@@ -99,10 +102,13 @@ fn install_native<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<()> {
         })?,
     )?;
     native.set(
-        "writePage",
-        Function::new(ctx.clone(), |ctx: Ctx<'js>, dir: String, html: String| {
-            write_page(&dir, &html).map_err(|e| throw(&ctx, e))
-        })?,
+        "writeFile",
+        Function::new(
+            ctx.clone(),
+            |ctx: Ctx<'js>, dir: String, file: String, text: String| {
+                write_file(&dir, &file, &text).map_err(|e| throw(&ctx, e))
+            },
+        )?,
     )?;
     // writeln! rather than println!, which panics (and so aborts) when stdout is closed, as in `| head`.
     native.set(
@@ -230,11 +236,21 @@ mod tests {
     }
 
     #[test]
-    fn write_page_creates_the_directory_and_returns_the_absolute_file() {
+    fn write_file_creates_folders_and_returns_the_absolute_file() {
         let tmp = TempDir::new("write");
         let out = tmp.0.join("a/../b/out");
-        let file = write_page(out.to_str().unwrap(), "<html>").unwrap();
-        assert_eq!(file, tmp.0.join("b/out/index.html").to_string_lossy());
-        assert_eq!(fs::read_to_string(&file).unwrap(), "<html>");
+        let file = write_file(
+            out.to_str().unwrap(),
+            "badges/group/app/updates.svg",
+            "<svg>",
+        )
+        .unwrap();
+        assert_eq!(
+            file,
+            tmp.0
+                .join("b/out/badges/group/app/updates.svg")
+                .to_string_lossy()
+        );
+        assert_eq!(fs::read_to_string(&file).unwrap(), "<svg>");
     }
 }

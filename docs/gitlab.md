@@ -77,6 +77,22 @@ pages:
 
 Alpine's `imagemagick` package reads PNG, GIF, BMP and ICO; `imagemagick-jpeg` and `imagemagick-webp` add the other formats GitLab accepts for icons. `-L` follows the redirect GitLab sends for moved or renamed projects. Projects and groups without an icon get a letter tile. `--icons` takes any folder laid out as `<project or group path>.<ext>`, such as `icons/my-group/subgroup/project-b.png` or `icons/my-group.png`, so you can also supply your own images.
 
+## Badges
+
+Add `--badges` to the `npx renovate-report-html` line and the page comes with two status badges for each project:
+
+- `badges/<project path>/updates.svg`: pending updates, red when one is a major, yellow for minor, blue for the rest, green when up to date.
+- `badges/<project path>/problems.svg`: problems Renovate logged, red for errors, orange for warnings only, green for none.
+
+To show them on every project in a group, add a badge under the group's **Settings → General → Badges**. GitLab fills in `%{project_path}` for each project. Load the image from the job's artifacts on GitLab itself, not from Pages:
+
+- Link: `https://<your pages site>/#/repo/%{project_path}`
+- Badge image URL: `https://<gitlab host>/<report project>/-/jobs/artifacts/main/raw/public/badges/%{project_path}/updates.svg?job=pages`
+
+Add a second one with `problems.svg` if you want both. Set `job=` to the name of the job that renders the page, URL-encoded (`renovate:report` becomes `renovate%3Areport`).
+
+On GitLab, the image loads with your GitLab login, so it works for private report projects: anyone who can download the report project's artifacts sees the badges. A Pages URL only works when Pages has no access control, because the browser doesn't send your Pages login with images on GitLab pages. A project Renovate doesn't cover shows a broken image, so set the badge on groups Renovate covers in full.
+
 ## Options
 
 - `--dry-run=full` also lists the branches Renovate would create. Nothing is pushed either way.
