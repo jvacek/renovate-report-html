@@ -4,6 +4,8 @@ Notable changes for people using the report. Versions follow [semantic versionin
 
 ## Unreleased
 
+## 1.5.0 - 2026-12-15
+
 - `--badges` also writes a problems badge for the whole run
 
 ## 1.4.0 - 2026-12-15
