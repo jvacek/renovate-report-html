@@ -60,7 +60,7 @@ jobs:
           awk -v v="$section" '/^## / { p = ($2 == v); next } p' CHANGELOG.md > release-notes.md
           if ! grep -q '[^[:space:]]' release-notes.md; then
             if [ "$EVENT" = push ]; then
-              echo "::error::CHANGELOG.md has no section for $section. Rename Unreleased to '## $section - <date>' before tagging."
+              echo "::error::CHANGELOG.md has no section for $section. Add a '## $section - <date>' section before tagging."
               exit 1
             fi
             echo "::warning::The Unreleased section of CHANGELOG.md is empty"

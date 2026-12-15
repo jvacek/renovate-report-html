@@ -6,9 +6,8 @@ Releases go to npm from GitHub Actions (`.github/workflows/release.yml`) when a 
 
 From an up-to-date `main` with a clean working tree:
 
-1. In [CHANGELOG.md](CHANGELOG.md), rename `## Unreleased` to `## X.Y.Z - YYYY-MM-DD`, commit and push it.
-2. Run `just release`. It checks that the working tree is clean, `main` matches `origin/main`, and every `##` heading in the changelog is a version with a date. It prints the release notes for the version at the top of the changelog and asks you to confirm. Then it runs `npm version` with that version (which bumps `package.json`, commits and tags `vX.Y.Z`) and pushes the tag.
-3. Start a new empty `## Unreleased` section for the next changes.
+1. In [CHANGELOG.md](CHANGELOG.md), add a `## X.Y.Z - YYYY-MM-DD` heading under `## Unreleased`, so its lines move into the new version and `## Unreleased` stays, empty, for the next changes. Commit and push it.
+2. Run `just release`. It checks that the working tree is clean, `main` matches `origin/main`, `## Unreleased` is empty, and every other `##` heading in the changelog is a version with a date. It prints the release notes for the newest version and asks you to confirm. Then it runs `npm version` with that version (which bumps `package.json`, commits and tags `vX.Y.Z`) and pushes the tag.
 
 The workflow tests and packs the tagged commit, and builds the standalone binaries, each checked against the Node CLI (`.github/workflows/binary.yml`). It then waits for approval in the `npm` environment, publishes, and creates a GitHub release with that version's changelog section as its notes, and the package and the binaries attached. GitHub records a SHA-256 digest for each asset. The binaries get signed build provenance attestations. It stops before publishing if the changelog has no section for the version or a binary fails to build or match.
 

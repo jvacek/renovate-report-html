@@ -25,10 +25,14 @@ release:
     [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || fail "main is not in sync with origin/main"
 
     semver='[0-9]+\.[0-9]+\.[0-9]+'
-    bad=$(grep -E '^## ' CHANGELOG.md | grep -Ev "^## $semver - [0-9]{4}-[0-9]{2}-[0-9]{2}$" || true)
+    # An empty "## Unreleased" can stay at the top for the next changes.
+    unreleased=$(awk '/^## / { p = ($2 == "Unreleased"); next } p' CHANGELOG.md)
+    [ -z "$(tr -d '[:space:]' <<< "$unreleased")" ] \
+        || fail "the Unreleased section of CHANGELOG.md isn't empty. Move its lines into a '## X.Y.Z - YYYY-MM-DD' section"
+    bad=$(grep -E '^## ' CHANGELOG.md | grep -Ev "^## ($semver - [0-9]{4}-[0-9]{2}-[0-9]{2}|Unreleased)$" || true)
     [ -z "$bad" ] || fail "every heading in CHANGELOG.md must be '## X.Y.Z - YYYY-MM-DD'. Rename these:"$'\n'"$bad"
 
-    version=$(grep -m1 -E '^## ' CHANGELOG.md | cut -d' ' -f2)
+    version=$(grep -E '^## ' CHANGELOG.md | grep -v '^## Unreleased$' | head -1 | cut -d' ' -f2)
     current=$(node -p "require('./package.json').version")
     [ "$version" != "$current" ] || fail "$version is already released. Add a section for the new version to CHANGELOG.md"
     [ "$(printf '%s\n%s\n' "$current" "$version" | sort -V | tail -1)" = "$version" ] \
